@@ -1,0 +1,56 @@
+services:
+  # Servicio de base de datos MySQL 8.0
+  db:
+    image: mysql:8.0
+    container_name: odontosync_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    ports:
+      # Puerto 3307 en Windows para evitar conflictos con instancias locales de MySQL
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      # Comprueba que MySQL acepte conexiones antes de iniciar el backend
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # Servicio API Backend con FastAPI
+  backend:
+    build: ./backend
+    container_name: odontosync_backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      # Montaje en vivo del código fuente para hot-reload
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Servicio Frontend con React + Vite
+  frontend:
+    build: ./frontend
+    container_name: odontosync_frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    volumes:
+      # Montaje del código fuente y volumen anónimo para proteger node_modules de Linux
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:

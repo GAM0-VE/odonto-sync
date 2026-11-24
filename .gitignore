@@ -1,0 +1,25 @@
+# Variables de entorno locales
+.env
+.env.*
+!.env.example
+
+# Python / Backend
+backend/venv/
+backend/.venv/
+backend/__pycache__/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Node / Frontend
+frontend/node_modules/
+node_modules/
+dist/
+*.log
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
