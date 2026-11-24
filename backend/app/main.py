@@ -1,5 +1,9 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.db.database import get_db
 
 # Instancia inicial de la aplicación OdontoSync
 app = FastAPI(title="OdontoSync API")
@@ -18,3 +22,16 @@ app.add_middleware(
 def health_check():
     """Endpoint básico de verificación de estado del backend."""
     return {"status": "ok", "service": "OdontoSync Backend"}
+
+
+@app.get("/health/db", tags=["Sistema"])
+def database_health_check(db: Session = Depends(get_db)):
+    """Verifica la conectividad activa entre FastAPI y MySQL ejecutando SELECT 1."""
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ok", "database": "connected"}
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Error de conexión con la base de datos: {exc}",
+        ) from exc
