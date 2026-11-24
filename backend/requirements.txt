@@ -6,3 +6,7 @@ cryptography
 alembic
 pydantic-settings
 python-dotenv
+pyjwt
+pwdlib[argon2]
+python-multipart
+email-validator

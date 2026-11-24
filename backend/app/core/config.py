@@ -6,11 +6,17 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Configuración centralizada de la aplicación leída desde variables de entorno."""
 
+    # Base de datos MySQL
     DB_USER: str
     DB_PASSWORD: str
     DB_HOST: str = "db"
     DB_PORT: int = 3306
     DB_NAME: str
+
+    # Seguridad y JWT
+    SECRET_KEY: str
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
 
     model_config = SettingsConfigDict(
         env_file=".env",
