@@ -8,6 +8,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Directorio de trabajo dentro del contenedor
 WORKDIR /app
 
+# Instalamos fuentes DejaVu para soporte Unicode completo (tildes, ñ y viñetas) en fpdf2
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+
 # Copiamos e instalamos primero las dependencias para aprovechar caché de Docker
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

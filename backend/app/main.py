@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 from app.routers.auth import router as auth_router
+from app.routers.clinical_records import router as clinical_records_router
 from app.routers.patients import router as patients_router
+from app.routers.templates import router as templates_router
 
 # Instancia inicial de la aplicación OdontoSync
 app = FastAPI(title="OdontoSync API")
@@ -22,6 +24,8 @@ app.add_middleware(
 # Registro de routers de la API v1
 app.include_router(auth_router)
 app.include_router(patients_router)
+app.include_router(templates_router)
+app.include_router(clinical_records_router)
 
 
 @app.get("/health", tags=["Sistema"])
