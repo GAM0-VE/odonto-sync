@@ -5,12 +5,16 @@ import {
   AlertTriangle,
   BellRing,
   Calendar,
+  CalendarPlus,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
   Edit3,
   FileCheck2,
   FilePlus2,
+  Mail,
   MessageCircle,
   Plus,
   Trash2,
@@ -20,8 +24,11 @@ import { ClinicalRecordFormModal } from '../components/ClinicalRecordFormModal'
 import { CustomSelect } from '../components/CustomSelect'
 import {
   deleteAppointment,
+  downloadAppointmentIcs,
+  getAppointmentGoogleCalendarLink,
   getAppointmentWhatsAppReminder,
   getAppointments,
+  sendAppointmentReminderEmail,
   updateAppointmentStatus,
 } from '../services/appointmentService'
 import {
@@ -39,6 +46,7 @@ import {
 } from '../utils/appointmentUtils'
 import { extractApiError } from '../utils/errorMessages'
 import '../styles/appointments.css'
+import '../styles/integrations.css'
 
 export function AppointmentsPage() {
   const [viewMode, setViewMode] = useState('day') // 'day' | 'week'
@@ -48,6 +56,7 @@ export function AppointmentsPage() {
   const [appointments, setAppointments] = useState([])
   const [loadedQueryKey, setLoadedQueryKey] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
+  const [feedbackMessage, setFeedbackMessage] = useState('')
   const [refreshTick, setRefreshTick] = useState(0)
 
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false)
@@ -57,6 +66,9 @@ export function AppointmentsPage() {
   const [recordTargetAppointment, setRecordTargetAppointment] = useState(null)
   const [updatingStatusId, setUpdatingStatusId] = useState(null)
   const [loadingWaId, setLoadingWaId] = useState(null)
+  const [sendingEmailId, setSendingEmailId] = useState(null)
+  const [loadingGcalId, setLoadingGcalId] = useState(null)
+  const [downloadingIcsId, setDownloadingIcsId] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
 
   const periodBounds = useMemo(() => {
@@ -157,6 +169,7 @@ export function AppointmentsPage() {
   const handleWhatsAppReminder = async (appointment) => {
     setLoadingWaId(appointment.id)
     setErrorMessage('')
+    setFeedbackMessage('')
 
     try {
       const data = await getAppointmentWhatsAppReminder(appointment.id)
@@ -170,6 +183,61 @@ export function AppointmentsPage() {
       )
     } finally {
       setLoadingWaId(null)
+    }
+  }
+
+  const handleSendReminderEmail = async (appointment) => {
+    setSendingEmailId(appointment.id)
+    setErrorMessage('')
+    setFeedbackMessage('')
+
+    try {
+      const res = await sendAppointmentReminderEmail(appointment.id)
+      setFeedbackMessage(`Recordatorio enviado correctamente a ${res.email}.`)
+      triggerReload()
+    } catch (error) {
+      setErrorMessage(
+        extractApiError(
+          error,
+          'No se pudo enviar el recordatorio por correo.',
+        ),
+      )
+    } finally {
+      setSendingEmailId(null)
+    }
+  }
+
+  const handleOpenGoogleCalendar = async (appointment) => {
+    setLoadingGcalId(appointment.id)
+    setErrorMessage('')
+
+    try {
+      const res = await getAppointmentGoogleCalendarLink(appointment.id)
+      window.open(res.google_calendar_url, '_blank', 'noopener,noreferrer')
+    } catch (error) {
+      setErrorMessage(
+        extractApiError(
+          error,
+          'No se pudo generar el enlace de Google Calendar.',
+        ),
+      )
+    } finally {
+      setLoadingGcalId(null)
+    }
+  }
+
+  const handleDownloadIcs = async (appointment) => {
+    setDownloadingIcsId(appointment.id)
+    setErrorMessage('')
+
+    try {
+      await downloadAppointmentIcs(appointment.id, `cita_${appointment.id}.ics`)
+    } catch (error) {
+      setErrorMessage(
+        extractApiError(error, 'No se pudo descargar el archivo .ics.'),
+      )
+    } finally {
+      setDownloadingIcsId(null)
     }
   }
 
@@ -239,14 +307,21 @@ export function AppointmentsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => openCreateModal()}
-        >
-          <Plus size={18} aria-hidden="true" />
-          <span>Nueva Cita</span>
-        </button>
+        <div className="hero-actions">
+          <Link to="/integrations" className="btn-outline">
+            <BellRing size={16} aria-hidden="true" />
+            <span>Automatizaciones</span>
+          </Link>
+
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => openCreateModal()}
+          >
+            <Plus size={18} aria-hidden="true" />
+            <span>Nueva Cita</span>
+          </button>
+        </div>
       </header>
 
       {/* Barra de controles temporales, vista y filtro de estado */}
@@ -341,6 +416,13 @@ export function AppointmentsPage() {
         <div className="alert alert-error" role="alert">
           <AlertCircle size={18} aria-hidden="true" />
           <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {feedbackMessage && (
+        <div className="alert alert-success" role="status">
+          <CheckCircle2 size={18} aria-hidden="true" />
+          <span>{feedbackMessage}</span>
         </div>
       )}
 
@@ -491,6 +573,59 @@ export function AppointmentsPage() {
                         <Trash2 size={14} aria-hidden="true" />
                         <span>
                           {deletingId === appt.id ? 'Eliminando...' : 'Eliminar'}
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="appt-sync-actions-row">
+                      <button
+                        type="button"
+                        className="btn-icon-sm"
+                        onClick={() => handleSendReminderEmail(appt)}
+                        disabled={!patient?.email || sendingEmailId === appt.id}
+                        title={
+                          !patient?.email
+                            ? 'El paciente no tiene correo registrado'
+                            : appt.reminder_sent
+                              ? 'Ya se envió un recordatorio; clic para reenviar'
+                              : 'Enviar recordatorio con invitación .ics por correo'
+                        }
+                      >
+                        <Mail size={14} aria-hidden="true" />
+                        <span>
+                          {sendingEmailId === appt.id
+                            ? 'Enviando...'
+                            : appt.reminder_sent
+                              ? 'Reenviar correo'
+                              : 'Enviar correo'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-icon-sm"
+                        onClick={() => handleOpenGoogleCalendar(appt)}
+                        disabled={loadingGcalId === appt.id}
+                      >
+                        <CalendarPlus size={14} aria-hidden="true" />
+                        <span>
+                          {loadingGcalId === appt.id
+                            ? 'Abriendo...'
+                            : 'Google Calendar'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-icon-sm"
+                        onClick={() => handleDownloadIcs(appt)}
+                        disabled={downloadingIcsId === appt.id}
+                      >
+                        <Download size={14} aria-hidden="true" />
+                        <span>
+                          {downloadingIcsId === appt.id
+                            ? 'Descargando...'
+                            : '.ics'}
                         </span>
                       </button>
                     </div>

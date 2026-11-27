@@ -4,8 +4,11 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
+  BellRing,
   Calendar,
+  CalendarPlus,
   CheckCircle2,
+  Download,
   Edit3,
   FileCheck2,
   FileDown,
@@ -27,8 +30,11 @@ import { CustomSelect } from '../components/CustomSelect'
 import { PatientFormModal } from '../components/PatientFormModal'
 import {
   deleteAppointment,
+  downloadAppointmentIcs,
+  getAppointmentGoogleCalendarLink,
   getAppointmentWhatsAppReminder,
   getPatientAppointments,
+  sendAppointmentReminderEmail,
   updateAppointmentStatus,
 } from '../services/appointmentService'
 import {
@@ -47,6 +53,7 @@ import {
 } from '../utils/appointmentUtils'
 import { extractApiError } from '../utils/errorMessages'
 import '../styles/appointments.css'
+import '../styles/integrations.css'
 
 function calculateAge(birthDateStr) {
   if (!birthDateStr) return null
@@ -118,10 +125,14 @@ export function PatientDetailPage() {
   const [appointmentsRefreshTick, setAppointmentsRefreshTick] = useState(0)
   const [loadedAppointmentsKey, setLoadedAppointmentsKey] = useState('')
   const [appointmentsError, setAppointmentsError] = useState('')
+  const [appointmentsFeedback, setAppointmentsFeedback] = useState('')
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false)
   const [editingAppointment, setEditingAppointment] = useState(null)
   const [updatingApptStatusId, setUpdatingApptStatusId] = useState(null)
   const [loadingApptWaId, setLoadingApptWaId] = useState(null)
+  const [sendingApptEmailId, setSendingApptEmailId] = useState(null)
+  const [loadingApptGcalId, setLoadingApptGcalId] = useState(null)
+  const [downloadingApptIcsId, setDownloadingApptIcsId] = useState(null)
   const [deletingApptId, setDeletingApptId] = useState(null)
 
   const recordsQueryKey = `${id}|${recordsRefreshTick}`
@@ -344,6 +355,7 @@ export function PatientDetailPage() {
   const handleAppointmentWhatsApp = async (appointment) => {
     setLoadingApptWaId(appointment.id)
     setAppointmentsError('')
+    setAppointmentsFeedback('')
 
     try {
       const data = await getAppointmentWhatsAppReminder(appointment.id)
@@ -357,6 +369,66 @@ export function PatientDetailPage() {
       )
     } finally {
       setLoadingApptWaId(null)
+    }
+  }
+
+  const handleSendAppointmentEmail = async (appointment) => {
+    setSendingApptEmailId(appointment.id)
+    setAppointmentsError('')
+    setAppointmentsFeedback('')
+
+    try {
+      const res = await sendAppointmentReminderEmail(appointment.id)
+      setAppointmentsFeedback(
+        `Recordatorio enviado correctamente a ${res.email}.`,
+      )
+      triggerAppointmentsReload()
+    } catch (error) {
+      setAppointmentsError(
+        extractApiError(
+          error,
+          'No se pudo enviar el recordatorio por correo.',
+        ),
+      )
+    } finally {
+      setSendingApptEmailId(null)
+    }
+  }
+
+  const handleOpenAppointmentGcal = async (appointment) => {
+    setLoadingApptGcalId(appointment.id)
+    setAppointmentsError('')
+
+    try {
+      const res = await getAppointmentGoogleCalendarLink(appointment.id)
+      window.open(res.google_calendar_url, '_blank', 'noopener,noreferrer')
+    } catch (error) {
+      setAppointmentsError(
+        extractApiError(
+          error,
+          'No se pudo generar el enlace de Google Calendar.',
+        ),
+      )
+    } finally {
+      setLoadingApptGcalId(null)
+    }
+  }
+
+  const handleDownloadAppointmentIcs = async (appointment) => {
+    setDownloadingApptIcsId(appointment.id)
+    setAppointmentsError('')
+
+    try {
+      await downloadAppointmentIcs(
+        appointment.id,
+        `cita_${appointment.id}.ics`,
+      )
+    } catch (error) {
+      setAppointmentsError(
+        extractApiError(error, 'No se pudo descargar el archivo .ics.'),
+      )
+    } finally {
+      setDownloadingApptIcsId(null)
     }
   }
 
@@ -879,6 +951,13 @@ export function PatientDetailPage() {
                 </div>
               )}
 
+              {appointmentsFeedback && (
+                <div className="alert alert-success" role="status">
+                  <CheckCircle2 size={18} aria-hidden="true" />
+                  <span>{appointmentsFeedback}</span>
+                </div>
+              )}
+
               {appointmentsLoading ? (
                 <div className="empty-state" role="status" aria-live="polite">
                   <div className="spinner" aria-hidden="true" />
@@ -965,6 +1044,13 @@ export function PatientDetailPage() {
                                   Evolución registrada
                                 </span>
                               )}
+
+                              {appt.reminder_sent && (
+                                <span className="badge badge-neutral">
+                                  <BellRing size={13} aria-hidden="true" />
+                                  Recordatorio enviado
+                                </span>
+                              )}
                             </div>
                           </div>
 
@@ -1032,6 +1118,62 @@ export function PatientDetailPage() {
                                 {deletingApptId === appt.id
                                   ? 'Eliminando...'
                                   : 'Eliminar'}
+                              </span>
+                            </button>
+                          </div>
+
+                          <div className="appt-sync-actions-row">
+                            <button
+                              type="button"
+                              className="btn-icon-sm"
+                              onClick={() => handleSendAppointmentEmail(appt)}
+                              disabled={
+                                !(appt.patient?.email || patient.email) ||
+                                sendingApptEmailId === appt.id
+                              }
+                              title={
+                                !(appt.patient?.email || patient.email)
+                                  ? 'El paciente no tiene correo registrado'
+                                  : appt.reminder_sent
+                                    ? 'Ya se envió un recordatorio; clic para reenviar'
+                                    : 'Enviar recordatorio con invitación .ics por correo'
+                              }
+                            >
+                              <Mail size={14} aria-hidden="true" />
+                              <span>
+                                {sendingApptEmailId === appt.id
+                                  ? 'Enviando...'
+                                  : appt.reminder_sent
+                                    ? 'Reenviar correo'
+                                    : 'Enviar correo'}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="btn-icon-sm"
+                              onClick={() => handleOpenAppointmentGcal(appt)}
+                              disabled={loadingApptGcalId === appt.id}
+                            >
+                              <CalendarPlus size={14} aria-hidden="true" />
+                              <span>
+                                {loadingApptGcalId === appt.id
+                                  ? 'Abriendo...'
+                                  : 'Google Calendar'}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="btn-icon-sm"
+                              onClick={() => handleDownloadAppointmentIcs(appt)}
+                              disabled={downloadingApptIcsId === appt.id}
+                            >
+                              <Download size={14} aria-hidden="true" />
+                              <span>
+                                {downloadingApptIcsId === appt.id
+                                  ? 'Descargando...'
+                                  : '.ics'}
                               </span>
                             </button>
                           </div>

@@ -57,3 +57,48 @@ export async function getAppointmentWhatsAppReminder(id) {
   const { data } = await api.get(`/api/v1/appointments/${id}/whatsapp-reminder`)
   return data
 }
+
+/**
+ * Obtiene el enlace universal de Google Calendar para agregar una cita en un clic.
+ */
+export async function getAppointmentGoogleCalendarLink(id) {
+  const { data } = await api.get(
+    `/api/v1/appointments/${id}/google-calendar-link`,
+  )
+  return data
+}
+
+/**
+ * Descarga el archivo iCalendar (.ics) de la cita y libera la URL temporal en memoria.
+ */
+export async function downloadAppointmentIcs(id, filename) {
+  const response = await api.get(`/api/v1/appointments/${id}/ics`, {
+    responseType: 'blob',
+  })
+
+  const blob = new Blob([response.data], {
+    type: 'text/calendar;charset=utf-8',
+  })
+  const objectUrl = URL.createObjectURL(blob)
+
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = filename || `cita_${id}.ics`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+
+  setTimeout(() => {
+    URL.revokeObjectURL(objectUrl)
+  }, 1000)
+}
+
+/**
+ * Envía manualmente el correo de recordatorio con invitación .ics adjunta.
+ */
+export async function sendAppointmentReminderEmail(id) {
+  const { data } = await api.post(
+    `/api/v1/appointments/${id}/send-reminder-email`,
+  )
+  return data
+}

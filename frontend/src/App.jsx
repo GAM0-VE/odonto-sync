@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeProvider'
 import { AppointmentsPage } from './pages/AppointmentsPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { IntegrationsPage } from './pages/IntegrationsPage'
 import { LoginPage } from './pages/LoginPage'
 import { PatientDetailPage } from './pages/PatientDetailPage'
 import { PatientsPage } from './pages/PatientsPage'
@@ -70,6 +71,17 @@ export function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <TemplatesPage />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/integrations"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <IntegrationsPage />
                   </AppLayout>
                 </ProtectedRoute>
               }

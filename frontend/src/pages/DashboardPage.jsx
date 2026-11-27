@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
   ArrowRight,
+  BellRing,
   Calendar,
   FileText,
   ShieldCheck,
@@ -10,12 +11,14 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { getAppointments } from '../services/appointmentService'
+import { getIntegrationStatus } from '../services/integrationService'
 import {
   APPOINTMENT_STATUS_META,
   formatTimeRange,
   getDayBounds,
 } from '../utils/appointmentUtils'
 import '../styles/appointments.css'
+import '../styles/integrations.css'
 
 const MODULES = [
   {
@@ -25,17 +28,15 @@ const MODULES = [
       'Registra fichas clínicas, antecedentes médicos relevantes, alertas clínicas y evoluciones con PDF/WhatsApp.',
     to: '/patients',
     ctaLabel: 'Ir al módulo de Pacientes',
-    active: true,
     icon: Users,
   },
   {
     id: 'appointments',
     title: 'Agenda de Citas',
     description:
-      'Organiza turnos diarios y semanales, valida disponibilidad horaria y envía recordatorios por WhatsApp.',
+      'Organiza turnos diarios y semanales, valida disponibilidad y comparte por WhatsApp, correo o .ics.',
     to: '/appointments',
     ctaLabel: 'Ir a la Agenda',
-    active: true,
     icon: Calendar,
   },
   {
@@ -45,7 +46,6 @@ const MODULES = [
       'Reutiliza indicaciones post-tratamiento, personaliza categorías y agiliza la entrega de cuidados.',
     to: '/templates',
     ctaLabel: 'Ir a Plantillas',
-    active: true,
     icon: FileText,
   },
 ]
@@ -55,20 +55,29 @@ export function DashboardPage() {
 
   const [todayAppointments, setTodayAppointments] = useState([])
   const [loadingToday, setLoadingToday] = useState(true)
+  const [integrationStatus, setIntegrationStatus] = useState(null)
 
   useEffect(() => {
     let isMounted = true
     const { startStr, endStr } = getDayBounds(new Date())
 
-    getAppointments({ start_date: startStr, end_date: endStr })
-      .then((list) => {
-        if (isMounted) {
-          setTodayAppointments(Array.isArray(list) ? list : [])
-        }
-      })
-      .catch(() => {
-        if (isMounted) {
+    Promise.allSettled([
+      getAppointments({ start_date: startStr, end_date: endStr }),
+      getIntegrationStatus(),
+    ])
+      .then(([apptResult, integResult]) => {
+        if (!isMounted) return
+
+        if (apptResult.status === 'fulfilled') {
+          setTodayAppointments(
+            Array.isArray(apptResult.value) ? apptResult.value : [],
+          )
+        } else {
           setTodayAppointments([])
+        }
+
+        if (integResult.status === 'fulfilled') {
+          setIntegrationStatus(integResult.value)
         }
       })
       .finally(() => {
@@ -94,8 +103,8 @@ export function DashboardPage() {
           <p>
             Tu entorno de trabajo está autenticado con JWT y conectado al
             backend en FastAPI + MySQL. Gestiona pacientes, evoluciones con
-            PDF/WhatsApp, plantillas rápidas y tu agenda clínica desde un solo
-            lugar.
+            PDF/WhatsApp, plantillas rápidas, agenda clínica y recordatorios
+            automáticos.
           </p>
         </div>
 
@@ -110,6 +119,50 @@ export function DashboardPage() {
           </div>
         </div>
       </section>
+
+      {integrationStatus && (
+        <section
+          className="card-surface dashboard-automation-bar"
+          aria-label="Estado de automatizaciones"
+        >
+          <div className="dashboard-automation-info">
+            <div className="module-icon" aria-hidden="true">
+              <BellRing size={20} />
+            </div>
+            <div>
+              <strong>Recordatorios automáticos y Feed .ics</strong>
+              <p className="page-subtitle">
+                {integrationStatus.scheduler_running &&
+                integrationStatus.smtp_configured
+                  ? `Activos (${integrationStatus.reminder_hours_before} h antes · ${integrationStatus.smtp_user})`
+                  : integrationStatus.scheduler_running
+                    ? 'Motor APScheduler activo · Falta configurar credenciales SMTP en .env'
+                    : 'Motor de recordatorios detenido'}
+              </p>
+            </div>
+          </div>
+
+          <div className="hero-actions">
+            <span
+              className={`badge ${
+                integrationStatus.scheduler_running &&
+                integrationStatus.smtp_configured
+                  ? 'badge-success'
+                  : 'badge-neutral'
+              }`}
+            >
+              {integrationStatus.scheduler_running &&
+              integrationStatus.smtp_configured
+                ? 'SMTP + Scheduler Activos'
+                : 'Configuración / Feed .ics'}
+            </span>
+            <Link to="/integrations" className="btn-outline">
+              <span>Ir a Automatizaciones</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      )}
 
       <section
         className="card-surface dashboard-today-card"
