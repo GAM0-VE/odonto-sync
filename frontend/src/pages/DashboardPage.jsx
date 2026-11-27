@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  AlertTriangle,
   ArrowRight,
   Calendar,
   FileText,
@@ -7,6 +9,13 @@ import {
   Users,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { getAppointments } from '../services/appointmentService'
+import {
+  APPOINTMENT_STATUS_META,
+  formatTimeRange,
+  getDayBounds,
+} from '../utils/appointmentUtils'
+import '../styles/appointments.css'
 
 const MODULES = [
   {
@@ -20,6 +29,16 @@ const MODULES = [
     icon: Users,
   },
   {
+    id: 'appointments',
+    title: 'Agenda de Citas',
+    description:
+      'Organiza turnos diarios y semanales, valida disponibilidad horaria y envía recordatorios por WhatsApp.',
+    to: '/appointments',
+    ctaLabel: 'Ir a la Agenda',
+    active: true,
+    icon: Calendar,
+  },
+  {
     id: 'templates',
     title: 'Plantillas de Indicaciones',
     description:
@@ -29,18 +48,39 @@ const MODULES = [
     active: true,
     icon: FileText,
   },
-  {
-    id: 'appointments',
-    title: 'Agenda de Citas',
-    description:
-      'Organiza turnos diarios, sincroniza eventos con Google Calendar y automatiza recordatorios por correo.',
-    active: false,
-    icon: Calendar,
-  },
 ]
 
 export function DashboardPage() {
   const { user } = useAuth()
+
+  const [todayAppointments, setTodayAppointments] = useState([])
+  const [loadingToday, setLoadingToday] = useState(true)
+
+  useEffect(() => {
+    let isMounted = true
+    const { startStr, endStr } = getDayBounds(new Date())
+
+    getAppointments({ start_date: startStr, end_date: endStr })
+      .then((list) => {
+        if (isMounted) {
+          setTodayAppointments(Array.isArray(list) ? list : [])
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setTodayAppointments([])
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoadingToday(false)
+        }
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   return (
     <>
@@ -53,9 +93,9 @@ export function DashboardPage() {
           <h1>Bienvenido/a, {user?.full_name}</h1>
           <p>
             Tu entorno de trabajo está autenticado con JWT y conectado al
-            backend en FastAPI + MySQL. Ya puedes gestionar pacientes,
-            evoluciones clínicas con PDF/WhatsApp y tus plantillas de
-            indicaciones.
+            backend en FastAPI + MySQL. Gestiona pacientes, evoluciones con
+            PDF/WhatsApp, plantillas rápidas y tu agenda clínica desde un solo
+            lugar.
           </p>
         </div>
 
@@ -71,9 +111,84 @@ export function DashboardPage() {
         </div>
       </section>
 
+      <section
+        className="card-surface dashboard-today-card"
+        aria-labelledby="today-appointments-heading"
+      >
+        <div className="dashboard-today-header">
+          <div>
+            <h2 id="today-appointments-heading">Próximas citas de hoy</h2>
+            <p className="page-subtitle">
+              Resumen de turnos agendados para la jornada actual.
+            </p>
+          </div>
+          <Link to="/appointments" className="btn-outline">
+            <Calendar size={16} aria-hidden="true" />
+            <span>Ver agenda completa</span>
+          </Link>
+        </div>
+
+        {loadingToday ? (
+          <p className="page-subtitle">Cargando citas de hoy...</p>
+        ) : todayAppointments.length === 0 ? (
+          <p className="page-subtitle">
+            No tienes citas programadas para hoy.{' '}
+            <Link to="/appointments">Agendar una cita</Link>
+          </p>
+        ) : (
+          <div className="dashboard-today-list">
+            {todayAppointments.map((appt) => {
+              const statusMeta =
+                APPOINTMENT_STATUS_META[appt.status] ||
+                APPOINTMENT_STATUS_META.scheduled
+              const patient = appt.patient
+
+              return (
+                <div key={appt.id} className="dashboard-today-item">
+                  <div className="dashboard-today-left">
+                    <span className="dashboard-today-time">
+                      {formatTimeRange(appt.start_time, appt.end_time)}
+                    </span>
+
+                    <div>
+                      <div className="row-actions">
+                        {patient ? (
+                          <Link
+                            to={`/patients/${patient.id}`}
+                            className="patient-full-name"
+                          >
+                            {patient.first_name} {patient.last_name}
+                          </Link>
+                        ) : (
+                          <span className="patient-full-name">
+                            Paciente #{appt.patient_id}
+                          </span>
+                        )}
+
+                        {patient?.has_medical_alerts && (
+                          <span className="badge badge-danger">
+                            <AlertTriangle size={12} aria-hidden="true" />
+                            Alerta Médica
+                          </span>
+                        )}
+                      </div>
+                      <span className="page-subtitle">{appt.reason}</span>
+                    </div>
+                  </div>
+
+                  <span className={`appt-badge ${statusMeta.badgeClass}`}>
+                    {statusMeta.label}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
       <section aria-labelledby="modules-heading">
         <h2 id="modules-heading" className="section-title">
-          Módulos del MVP OdontoSync
+          Módulos de OdontoSync
         </h2>
         <div className="modules-grid">
           {MODULES.map((module) => {
@@ -84,34 +199,19 @@ export function DashboardPage() {
                   <div className="module-icon" aria-hidden="true">
                     <Icon size={22} />
                   </div>
-                  <span
-                    className={`module-badge ${
-                      module.active ? 'module-badge-active' : ''
-                    }`}
-                  >
-                    {module.active ? 'Disponible' : 'Próximamente'}
+                  <span className="module-badge module-badge-active">
+                    Disponible
                   </span>
                 </div>
                 <h3>{module.title}</h3>
                 <p>{module.description}</p>
-                {module.active ? (
-                  <Link
-                    to={module.to}
-                    className="module-link-btn module-link-active"
-                  >
-                    <span>{module.ctaLabel}</span>
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    className="module-link-btn"
-                    disabled
-                  >
-                    <span>Disponible en siguiente fase</span>
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </button>
-                )}
+                <Link
+                  to={module.to}
+                  className="module-link-btn module-link-active"
+                >
+                  <span>{module.ctaLabel}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
               </article>
             )
           })}

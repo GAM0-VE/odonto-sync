@@ -7,7 +7,9 @@ import {
   Calendar,
   CheckCircle2,
   Edit3,
+  FileCheck2,
   FileDown,
+  FilePlus2,
   FileText,
   Lock,
   Mail,
@@ -19,8 +21,16 @@ import {
   Trash2,
   User,
 } from 'lucide-react'
+import { AppointmentFormModal } from '../components/AppointmentFormModal'
 import { ClinicalRecordFormModal } from '../components/ClinicalRecordFormModal'
+import { CustomSelect } from '../components/CustomSelect'
 import { PatientFormModal } from '../components/PatientFormModal'
+import {
+  deleteAppointment,
+  getAppointmentWhatsAppReminder,
+  getPatientAppointments,
+  updateAppointmentStatus,
+} from '../services/appointmentService'
 import {
   deleteClinicalRecord,
   downloadIndicationsPdf,
@@ -28,7 +38,15 @@ import {
   getWhatsAppLink,
 } from '../services/clinicalRecordService'
 import { getPatientById, upsertAnamnesis } from '../services/patientService'
+import {
+  APPOINTMENT_STATUS_META,
+  APPOINTMENT_STATUS_OPTIONS,
+  formatShortDate,
+  formatTimeRange,
+  parseLocalDateTime,
+} from '../utils/appointmentUtils'
 import { extractApiError } from '../utils/errorMessages'
+import '../styles/appointments.css'
 
 function calculateAge(birthDateStr) {
   if (!birthDateStr) return null
@@ -83,16 +101,34 @@ export function PatientDetailPage() {
   const [anamnesisFeedback, setAnamnesisFeedback] = useState('')
   const [anamnesisError, setAnamnesisError] = useState('')
 
-  // Estado de Evoluciones Clínicas
+  // Estado de Evoluciones Clínicas (carga derivada de queryKey)
   const [records, setRecords] = useState([])
-  const [recordsLoading, setRecordsLoading] = useState(true)
-  const [recordsError, setRecordsError] = useState('')
   const [recordsRefreshTick, setRecordsRefreshTick] = useState(0)
+  const [loadedRecordsKey, setLoadedRecordsKey] = useState('')
+  const [recordsError, setRecordsError] = useState('')
   const [recordModalOpen, setRecordModalOpen] = useState(false)
   const [editingRecord, setEditingRecord] = useState(null)
+  const [recordFromAppointment, setRecordFromAppointment] = useState(null)
   const [downloadingPdfId, setDownloadingPdfId] = useState(null)
   const [loadingWaId, setLoadingWaId] = useState(null)
   const [deletingRecordId, setDeletingRecordId] = useState(null)
+
+  // Estado de Citas del Paciente (carga derivada de queryKey)
+  const [patientAppointments, setPatientAppointments] = useState([])
+  const [appointmentsRefreshTick, setAppointmentsRefreshTick] = useState(0)
+  const [loadedAppointmentsKey, setLoadedAppointmentsKey] = useState('')
+  const [appointmentsError, setAppointmentsError] = useState('')
+  const [appointmentModalOpen, setAppointmentModalOpen] = useState(false)
+  const [editingAppointment, setEditingAppointment] = useState(null)
+  const [updatingApptStatusId, setUpdatingApptStatusId] = useState(null)
+  const [loadingApptWaId, setLoadingApptWaId] = useState(null)
+  const [deletingApptId, setDeletingApptId] = useState(null)
+
+  const recordsQueryKey = `${id}|${recordsRefreshTick}`
+  const recordsLoading = loadedRecordsKey !== recordsQueryKey
+
+  const appointmentsQueryKey = `${id}|${appointmentsRefreshTick}`
+  const appointmentsLoading = loadedAppointmentsKey !== appointmentsQueryKey
 
   useEffect(() => {
     let isMounted = true
@@ -145,18 +181,49 @@ export function PatientDetailPage() {
       })
       .finally(() => {
         if (isMounted) {
-          setRecordsLoading(false)
+          setLoadedRecordsKey(recordsQueryKey)
         }
       })
 
     return () => {
       isMounted = false
     }
-  }, [id, recordsRefreshTick])
+  }, [id, recordsQueryKey])
+
+  useEffect(() => {
+    let isMounted = true
+
+    getPatientAppointments(id)
+      .then((list) => {
+        if (isMounted) {
+          setPatientAppointments(Array.isArray(list) ? list : [])
+          setAppointmentsError('')
+        }
+      })
+      .catch((error) => {
+        if (isMounted) {
+          setAppointmentsError(
+            extractApiError(error, 'No se pudieron cargar las citas del paciente.'),
+          )
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoadedAppointmentsKey(appointmentsQueryKey)
+        }
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [id, appointmentsQueryKey])
 
   const triggerRecordsReload = () => {
-    setRecordsLoading(true)
     setRecordsRefreshTick((prev) => prev + 1)
+  }
+
+  const triggerAppointmentsReload = () => {
+    setAppointmentsRefreshTick((prev) => prev + 1)
   }
 
   const handleAnamnesisChange = (event) => {
@@ -248,12 +315,70 @@ export function PatientDetailPage() {
     try {
       await deleteClinicalRecord(record.id)
       triggerRecordsReload()
+      triggerAppointmentsReload()
     } catch (error) {
       setRecordsError(
         extractApiError(error, 'No se pudo eliminar la evolución clínica.'),
       )
     } finally {
       setDeletingRecordId(null)
+    }
+  }
+
+  const handleAppointmentStatusChange = async (appointmentId, nextStatus) => {
+    setUpdatingApptStatusId(appointmentId)
+    setAppointmentsError('')
+
+    try {
+      await updateAppointmentStatus(appointmentId, nextStatus)
+      triggerAppointmentsReload()
+    } catch (error) {
+      setAppointmentsError(
+        extractApiError(error, 'No se pudo cambiar el estado de la cita.'),
+      )
+    } finally {
+      setUpdatingApptStatusId(null)
+    }
+  }
+
+  const handleAppointmentWhatsApp = async (appointment) => {
+    setLoadingApptWaId(appointment.id)
+    setAppointmentsError('')
+
+    try {
+      const data = await getAppointmentWhatsAppReminder(appointment.id)
+      window.open(data.whatsapp_url, '_blank', 'noopener,noreferrer')
+    } catch (error) {
+      setAppointmentsError(
+        extractApiError(
+          error,
+          'No se pudo generar el recordatorio por WhatsApp.',
+        ),
+      )
+    } finally {
+      setLoadingApptWaId(null)
+    }
+  }
+
+  const handleDeleteAppointment = async (appointment) => {
+    const confirmed = window.confirm(
+      `¿Eliminar la cita del ${formatShortDate(appointment.start_time)} (${formatTimeRange(appointment.start_time, appointment.end_time)})? Las evoluciones asociadas se conservarán.`,
+    )
+    if (!confirmed) return
+
+    setDeletingApptId(appointment.id)
+    setAppointmentsError('')
+
+    try {
+      await deleteAppointment(appointment.id)
+      triggerAppointmentsReload()
+      triggerRecordsReload()
+    } catch (error) {
+      setAppointmentsError(
+        extractApiError(error, 'No se pudo eliminar la cita.'),
+      )
+    } finally {
+      setDeletingApptId(null)
     }
   }
 
@@ -424,7 +549,7 @@ export function PatientDetailPage() {
             }`}
             onClick={() => setActiveTab('appointments')}
           >
-            Citas
+            Citas ({patientAppointments.length})
           </button>
         </div>
 
@@ -568,6 +693,7 @@ export function PatientDetailPage() {
                   className="btn-primary"
                   onClick={() => {
                     setEditingRecord(null)
+                    setRecordFromAppointment(null)
                     setRecordModalOpen(true)
                   }}
                 >
@@ -723,14 +849,220 @@ export function PatientDetailPage() {
           )}
 
           {activeTab === 'appointments' && (
-            <div className="empty-state">
-              <Calendar size={32} aria-hidden="true" />
-              <h3>Historial y Próximas Citas</h3>
-              <p>
-                Disponible en la siguiente fase. Aquí verás las citas agendadas
-                del paciente sincronizadas con Google Calendar y sus
-                recordatorios automáticos.
-              </p>
+            <div className="records-tab-content">
+              <div className="records-header">
+                <div>
+                  <h3>Citas del Paciente</h3>
+                  <p className="page-subtitle">
+                    Agenda turnos futuros, envía recordatorios por WhatsApp o
+                    registra la evolución clínica desde una cita.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    setEditingAppointment(null)
+                    setAppointmentModalOpen(true)
+                  }}
+                >
+                  <Plus size={17} aria-hidden="true" />
+                  <span>Agendar Cita</span>
+                </button>
+              </div>
+
+              {appointmentsError && (
+                <div className="alert alert-error" role="alert">
+                  <AlertCircle size={18} aria-hidden="true" />
+                  <span>{appointmentsError}</span>
+                </div>
+              )}
+
+              {appointmentsLoading ? (
+                <div className="empty-state" role="status" aria-live="polite">
+                  <div className="spinner" aria-hidden="true" />
+                  <p>Cargando citas del paciente...</p>
+                </div>
+              ) : patientAppointments.length === 0 ? (
+                <div className="empty-state">
+                  <Calendar size={32} aria-hidden="true" />
+                  <h3>Sin citas registradas</h3>
+                  <p>
+                    Este paciente aún no tiene citas en agenda. Programa la
+                    primera cita desde aquí.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      setEditingAppointment(null)
+                      setAppointmentModalOpen(true)
+                    }}
+                  >
+                    <Plus size={16} aria-hidden="true" />
+                    <span>Agendar primera cita</span>
+                  </button>
+                </div>
+              ) : (
+                (() => {
+                  const now = new Date()
+                  const upcoming = patientAppointments
+                    .filter(
+                      (appt) =>
+                        parseLocalDateTime(appt.end_time) >= now &&
+                        appt.status !== 'cancelled' &&
+                        appt.status !== 'no_show',
+                    )
+                    .sort(
+                      (a, b) =>
+                        parseLocalDateTime(a.start_time) -
+                        parseLocalDateTime(b.start_time),
+                    )
+
+                  const upcomingIds = new Set(upcoming.map((item) => item.id))
+                  const past = patientAppointments.filter(
+                    (appt) => !upcomingIds.has(appt.id),
+                  )
+
+                  const renderAppointmentCard = (appt) => {
+                    const statusMeta =
+                      APPOINTMENT_STATUS_META[appt.status] ||
+                      APPOINTMENT_STATUS_META.scheduled
+
+                    return (
+                      <article
+                        key={appt.id}
+                        className={`card-surface day-appointment-row ${statusMeta.borderClass}`}
+                      >
+                        <div className="day-time-column">
+                          <span className="day-time-start">
+                            {formatShortDate(appt.start_time)}
+                          </span>
+                          <span className="day-time-end">
+                            {formatTimeRange(appt.start_time, appt.end_time)}
+                          </span>
+                        </div>
+
+                        <div className="day-appointment-body">
+                          <div className="day-appointment-top">
+                            <div>
+                              <h4 style={{ margin: 0, fontSize: '1rem' }}>
+                                {appt.reason}
+                              </h4>
+                            </div>
+
+                            <div className="day-badges-group">
+                              <span
+                                className={`appt-badge ${statusMeta.badgeClass}`}
+                              >
+                                {statusMeta.label}
+                              </span>
+
+                              {appt.has_clinical_record && (
+                                <span className="badge badge-success">
+                                  <FileCheck2 size={13} aria-hidden="true" />
+                                  Evolución registrada
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="day-appointment-actions">
+                            <CustomSelect
+                              className="inline-status-select"
+                              value={appt.status}
+                              onChange={(nextStatus) =>
+                                handleAppointmentStatusChange(appt.id, nextStatus)
+                              }
+                              disabled={updatingApptStatusId === appt.id}
+                              ariaLabel="Cambiar estado de la cita"
+                              options={APPOINTMENT_STATUS_OPTIONS}
+                            />
+
+                            <button
+                              type="button"
+                              className="wa-btn wa-btn-action"
+                              onClick={() => handleAppointmentWhatsApp(appt)}
+                              disabled={loadingApptWaId === appt.id}
+                            >
+                              <MessageCircle size={14} aria-hidden="true" />
+                              <span>
+                                {loadingApptWaId === appt.id
+                                  ? 'Abriendo...'
+                                  : 'WhatsApp'}
+                              </span>
+                            </button>
+
+                            {!appt.has_clinical_record && (
+                              <button
+                                type="button"
+                                className="btn-icon-sm btn-accent-soft"
+                                onClick={() => {
+                                  setEditingRecord(null)
+                                  setRecordFromAppointment(appt)
+                                  setRecordModalOpen(true)
+                                }}
+                              >
+                                <FilePlus2 size={14} aria-hidden="true" />
+                                <span>Registrar evolución</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              className="btn-icon-sm"
+                              onClick={() => {
+                                setEditingAppointment(appt)
+                                setAppointmentModalOpen(true)
+                              }}
+                            >
+                              <Edit3 size={14} aria-hidden="true" />
+                              <span>Editar</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="btn-icon-sm btn-icon-danger"
+                              onClick={() => handleDeleteAppointment(appt)}
+                              disabled={deletingApptId === appt.id}
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                              <span>
+                                {deletingApptId === appt.id
+                                  ? 'Eliminando...'
+                                  : 'Eliminar'}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    )
+                  }
+
+                  return (
+                    <>
+                      {upcoming.length > 0 && (
+                        <div className="patient-appointments-group">
+                          <h4 className="patient-appointments-subtitle">
+                            Próximas citas ({upcoming.length})
+                          </h4>
+                          {upcoming.map(renderAppointmentCard)}
+                        </div>
+                      )}
+
+                      {past.length > 0 && (
+                        <div className="patient-appointments-group">
+                          <h4 className="patient-appointments-subtitle">
+                            Historial de citas ({past.length})
+                          </h4>
+                          {past.map(renderAppointmentCard)}
+                        </div>
+                      )}
+                    </>
+                  )
+                })()
+              )}
             </div>
           )}
         </div>
@@ -750,12 +1082,42 @@ export function PatientDetailPage() {
 
       {recordModalOpen && (
         <ClinicalRecordFormModal
-          key={editingRecord ? `rec-${editingRecord.id}` : 'rec-new'}
+          key={
+            editingRecord
+              ? `rec-${editingRecord.id}`
+              : recordFromAppointment
+                ? `rec-appt-${recordFromAppointment.id}`
+                : 'rec-new'
+          }
           isOpen={recordModalOpen}
-          onClose={() => setRecordModalOpen(false)}
-          onSaved={triggerRecordsReload}
+          onClose={() => {
+            setRecordModalOpen(false)
+            setRecordFromAppointment(null)
+          }}
+          onSaved={() => {
+            triggerRecordsReload()
+            triggerAppointmentsReload()
+          }}
           patientId={patient.id}
           record={editingRecord}
+          appointmentId={recordFromAppointment?.id ?? null}
+          initialProcedure={recordFromAppointment?.reason || ''}
+          initialVisitDate={recordFromAppointment?.start_time || null}
+        />
+      )}
+
+      {appointmentModalOpen && (
+        <AppointmentFormModal
+          key={
+            editingAppointment
+              ? `patient-appt-${editingAppointment.id}`
+              : `patient-appt-new-${patient.id}`
+          }
+          isOpen={appointmentModalOpen}
+          onClose={() => setAppointmentModalOpen(false)}
+          onSaved={triggerAppointmentsReload}
+          appointment={editingAppointment}
+          lockedPatient={patient}
         />
       )}
     </>

@@ -1,0 +1,617 @@
+/* Colores semánticos fijos para estados de citas (independientes de la paleta de acento) */
+:root {
+  --status-scheduled-fg: #0369a1;
+  --status-scheduled-bg: #e0f2fe;
+  --status-scheduled-border: #bae6fd;
+
+  --status-confirmed-fg: #0f766e;
+  --status-confirmed-bg: #ccfbf1;
+  --status-confirmed-border: #99f6e4;
+
+  --status-completed-fg: #15803d;
+  --status-completed-bg: #dcfce7;
+  --status-completed-border: #bbf7d0;
+
+  --status-cancelled-fg: #b91c1c;
+  --status-cancelled-bg: #fee2e2;
+  --status-cancelled-border: #fecaca;
+
+  --status-noshow-fg: #b45309;
+  --status-noshow-bg: #fef3c7;
+  --status-noshow-border: #fde68a;
+}
+
+:root[data-theme='dark'] {
+  --status-scheduled-fg: #38bdf8;
+  --status-scheduled-bg: rgba(56, 189, 248, 0.16);
+  --status-scheduled-border: rgba(56, 189, 248, 0.35);
+
+  --status-confirmed-fg: #2dd4bf;
+  --status-confirmed-bg: rgba(45, 212, 191, 0.16);
+  --status-confirmed-border: rgba(45, 212, 191, 0.35);
+
+  --status-completed-fg: #4ade80;
+  --status-completed-bg: rgba(74, 222, 128, 0.16);
+  --status-completed-border: rgba(74, 222, 128, 0.35);
+
+  --status-cancelled-fg: #fca5a5;
+  --status-cancelled-bg: rgba(248, 113, 113, 0.16);
+  --status-cancelled-border: rgba(248, 113, 113, 0.35);
+
+  --status-noshow-fg: #fbbf24;
+  --status-noshow-bg: rgba(251, 191, 36, 0.16);
+  --status-noshow-border: rgba(251, 191, 36, 0.35);
+}
+
+.appt-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.appt-badge-scheduled {
+  color: var(--status-scheduled-fg);
+  background: var(--status-scheduled-bg);
+  border-color: var(--status-scheduled-border);
+}
+
+.appt-badge-confirmed {
+  color: var(--status-confirmed-fg);
+  background: var(--status-confirmed-bg);
+  border-color: var(--status-confirmed-border);
+}
+
+.appt-badge-completed {
+  color: var(--status-completed-fg);
+  background: var(--status-completed-bg);
+  border-color: var(--status-completed-border);
+}
+
+.appt-badge-cancelled {
+  color: var(--status-cancelled-fg);
+  background: var(--status-cancelled-bg);
+  border-color: var(--status-cancelled-border);
+}
+
+.appt-badge-no-show {
+  color: var(--status-noshow-fg);
+  background: var(--status-noshow-bg);
+  border-color: var(--status-noshow-border);
+}
+
+.appt-border-scheduled {
+  border-left: 4px solid var(--status-scheduled-fg);
+}
+
+.appt-border-confirmed {
+  border-left: 4px solid var(--status-confirmed-fg);
+}
+
+.appt-border-completed {
+  border-left: 4px solid var(--status-completed-fg);
+}
+
+.appt-border-cancelled {
+  border-left: 4px solid var(--status-cancelled-fg);
+  opacity: 0.85;
+}
+
+.appt-border-no-show {
+  border-left: 4px solid var(--status-noshow-fg);
+}
+
+/* Barra de herramientas de Agenda */
+.agenda-toolbar {
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.agenda-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.date-nav-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.agenda-period-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.agenda-filters-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.segmented-control {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 3px;
+}
+
+.segmented-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: inherit;
+  padding: 0.42rem 0.9rem;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.segmented-btn.is-active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.status-filter-select {
+  min-width: 185px;
+}
+
+/* Resumen rápido */
+.agenda-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.agenda-stat-chip {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.55rem 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.agenda-stat-chip strong {
+  color: var(--text-primary);
+  font-size: 0.98rem;
+}
+
+/* Vista Diaria */
+.day-agenda-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.day-appointment-row {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.day-time-column {
+  width: 96px;
+  flex-shrink: 0;
+  padding: 1.1rem 0.9rem;
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.day-time-start {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.day-time-end {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.day-appointment-body {
+  flex: 1;
+  min-width: 0;
+  padding: 1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.day-appointment-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.day-patient-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.day-patient-link {
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.day-patient-link:hover {
+  color: var(--accent);
+}
+
+.day-reason {
+  margin: 0.3rem 0 0;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+}
+
+.day-badges-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.day-appointment-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.inline-status-select {
+  min-width: 150px;
+  padding: 0.38rem 0.65rem;
+  font-size: 0.82rem;
+}
+
+/* Vista Semanal */
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.week-day-column {
+  display: flex;
+  flex-direction: column;
+  min-height: 320px;
+  overflow: hidden;
+}
+
+.week-day-column.is-today {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+
+.week-day-header {
+  padding: 0.75rem 0.8rem;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.week-day-column.is-today .week-day-header {
+  background: var(--accent-soft);
+}
+
+.week-day-name {
+  display: block;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.week-day-column.is-today .week-day-name,
+.week-day-column.is-today .week-day-number {
+  color: var(--accent);
+}
+
+.week-day-number-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.week-day-number {
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.week-day-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.week-add-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.week-add-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.week-day-items {
+  padding: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.week-empty-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 1.25rem;
+}
+
+.week-appt-card {
+  text-align: left;
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.week-appt-card:hover {
+  background: var(--bg-hover);
+  transform: translateY(-1px);
+}
+
+.week-appt-time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.week-appt-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.week-alert-icon {
+  color: var(--danger);
+  flex-shrink: 0;
+}
+
+.week-appt-patient {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.week-appt-reason {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Modal de cita y duración rápida */
+.locked-patient-box {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.locked-patient-box strong {
+  display: block;
+  font-size: 0.92rem;
+}
+
+.locked-patient-box span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.patient-picker-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.duration-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.duration-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.duration-pill {
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.duration-pill:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.duration-pill.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* Bloques de Citas dentro de la Ficha del Paciente y Dashboard */
+.patient-appointments-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.patient-appointments-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.dashboard-today-card {
+  padding: 1.35rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dashboard-today-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.dashboard-today-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.dashboard-today-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.dashboard-today-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.dashboard-today-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.dashboard-today-time {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+}
+
+@media (max-width: 1120px) {
+  .week-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .week-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .day-appointment-row {
+    flex-direction: column;
+  }
+
+  .day-time-column {
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.6rem;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.65rem 1rem;
+  }
+}

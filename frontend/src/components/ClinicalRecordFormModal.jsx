@@ -7,23 +7,24 @@ import {
   updateClinicalRecord,
 } from '../services/clinicalRecordService'
 import { getTemplates, seedDefaultTemplates } from '../services/templateService'
+import { formatLocalDateTimePayload, parseLocalDateTime } from '../utils/appointmentUtils'
 import { extractApiError } from '../utils/errorMessages'
 
-function toLocalDateTimeValue(isoString) {
-  const date = isoString ? new Date(isoString) : new Date()
+function toLocalDateTimeValue(dateInput) {
+  const date = dateInput ? parseLocalDateTime(dateInput) : new Date()
   if (Number.isNaN(date.getTime())) {
     return ''
   }
-  const offsetMs = date.getTimezoneOffset() * 60000
-  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-function getInitialRecordState(record) {
+function getInitialRecordState(record, initialProcedure, initialVisitDate) {
   if (!record) {
     return {
-      visit_date: toLocalDateTimeValue(),
+      visit_date: toLocalDateTimeValue(initialVisitDate),
       tooth_number: '',
-      procedure_performed: '',
+      procedure_performed: initialProcedure || '',
       technical_notes: '',
       patient_diagnosis: '',
       care_instructions: '',
@@ -47,11 +48,13 @@ export function ClinicalRecordFormModal({
   patientId,
   record = null,
   appointmentId = null,
+  initialProcedure = '',
+  initialVisitDate = null,
 }) {
   const isEditing = Boolean(record)
 
   const [formValues, setFormValues] = useState(() =>
-    getInitialRecordState(record),
+    getInitialRecordState(record, initialProcedure, initialVisitDate),
   )
   const [templates, setTemplates] = useState([])
   const [loadingTemplates, setLoadingTemplates] = useState(true)
@@ -140,12 +143,12 @@ export function ClinicalRecordFormModal({
     setIsSubmitting(true)
 
     try {
-      const visitDateIso = formValues.visit_date
-        ? new Date(formValues.visit_date).toISOString()
-        : new Date().toISOString()
+      const visitDatePayload = formValues.visit_date
+        ? `${formValues.visit_date}:00`
+        : formatLocalDateTimePayload(new Date())
 
       const commonFields = {
-        visit_date: visitDateIso,
+        visit_date: visitDatePayload,
         tooth_number: formValues.tooth_number.trim() || null,
         procedure_performed: formValues.procedure_performed.trim(),
         technical_notes: formValues.technical_notes.trim() || null,

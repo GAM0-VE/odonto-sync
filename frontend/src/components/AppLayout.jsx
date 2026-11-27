@@ -86,17 +86,18 @@ export function AppLayout({ children }) {
               </span>
             </NavLink>
 
-            <span
-              className="nav-item nav-item-disabled"
-              aria-disabled="true"
-              title="Disponible en la siguiente fase"
+            <NavLink
+              to="/appointments"
+              className={({ isActive }) =>
+                `nav-item ${isActive ? 'active' : ''}`
+              }
+              onClick={closeSidebar}
             >
               <span className="nav-item-label">
                 <Calendar size={18} aria-hidden="true" />
                 <span>Agenda de Citas</span>
               </span>
-              <span className="nav-soon-badge">Próximamente</span>
-            </span>
+            </NavLink>
 
             <NavLink
               to="/templates"
