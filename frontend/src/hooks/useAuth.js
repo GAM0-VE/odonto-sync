@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { AuthContext } from '../context/authContext'
+import { AuthContext } from '../context/authContextValue'
 
 /**
  * Hook personalizado para consumir el estado y acciones de autenticación.

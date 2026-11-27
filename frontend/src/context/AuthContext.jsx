@@ -5,7 +5,7 @@ import {
   loginUser,
   registerUser,
 } from '../services/authService'
-import { AuthContext } from './authContext'
+import { AuthContext } from './authContextValue'
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() =>

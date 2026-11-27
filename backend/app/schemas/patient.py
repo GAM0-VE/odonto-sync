@@ -5,12 +5,12 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, fie
 
 
 def _normalize_document_id(value: str) -> str:
-    """Limpia espacios y normaliza el documento de identidad a mayúsculas."""
+    """Limpia espacios, pasa a mayúsculas y valida el formato estricto del documento."""
     cleaned = value.strip().upper()
-    if not cleaned:
-        raise ValueError("El documento de identidad no puede estar vacío.")
-    if len(cleaned) > 30:
-        raise ValueError("El documento de identidad no puede exceder 30 caracteres.")
+    if not re.fullmatch(r"(?:V|E)-\d{6,9}|P-[A-Z0-9]{5,15}", cleaned):
+        raise ValueError(
+            "Formato de documento inválido. Usa V-12345678, E-12345678 (6 a 9 dígitos) o P-AB123456 (5 a 15 caracteres alfanuméricos)."
+        )
     return cleaned
 
 
