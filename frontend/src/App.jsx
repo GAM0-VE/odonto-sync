@@ -8,6 +8,7 @@ import { LoginPage } from './pages/LoginPage'
 import { PatientDetailPage } from './pages/PatientDetailPage'
 import { PatientsPage } from './pages/PatientsPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { TemplatesPage } from './pages/TemplatesPage'
 
 export function App() {
   return (
@@ -46,6 +47,17 @@ export function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <PatientDetailPage />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/templates"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <TemplatesPage />
                   </AppLayout>
                 </ProtectedRoute>
               }

@@ -98,17 +98,18 @@ export function AppLayout({ children }) {
               <span className="nav-soon-badge">Próximamente</span>
             </span>
 
-            <span
-              className="nav-item nav-item-disabled"
-              aria-disabled="true"
-              title="Disponible en la siguiente fase"
+            <NavLink
+              to="/templates"
+              className={({ isActive }) =>
+                `nav-item ${isActive ? 'active' : ''}`
+              }
+              onClick={closeSidebar}
             >
               <span className="nav-item-label">
                 <FileText size={18} aria-hidden="true" />
                 <span>Plantillas</span>
               </span>
-              <span className="nav-soon-badge">Próximamente</span>
-            </span>
+            </NavLink>
           </nav>
         </div>
 

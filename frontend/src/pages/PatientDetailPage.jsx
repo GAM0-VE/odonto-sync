@@ -7,15 +7,26 @@ import {
   Calendar,
   CheckCircle2,
   Edit3,
+  FileDown,
   FileText,
+  Lock,
   Mail,
   MapPin,
   MessageCircle,
   Phone,
+  Plus,
   Save,
+  Trash2,
   User,
 } from 'lucide-react'
+import { ClinicalRecordFormModal } from '../components/ClinicalRecordFormModal'
 import { PatientFormModal } from '../components/PatientFormModal'
+import {
+  deleteClinicalRecord,
+  downloadIndicationsPdf,
+  getPatientClinicalRecords,
+  getWhatsAppLink,
+} from '../services/clinicalRecordService'
 import { getPatientById, upsertAnamnesis } from '../services/patientService'
 import { extractApiError } from '../utils/errorMessages'
 
@@ -64,12 +75,24 @@ export function PatientDetailPage() {
   const [activeTab, setActiveTab] = useState('anamnesis')
   const [editModalOpen, setEditModalOpen] = useState(false)
 
+  // Estado de Anamnesis
   const [anamnesisForm, setAnamnesisForm] = useState(() =>
     buildAnamnesisForm(null),
   )
   const [savingAnamnesis, setSavingAnamnesis] = useState(false)
   const [anamnesisFeedback, setAnamnesisFeedback] = useState('')
   const [anamnesisError, setAnamnesisError] = useState('')
+
+  // Estado de Evoluciones Clínicas
+  const [records, setRecords] = useState([])
+  const [recordsLoading, setRecordsLoading] = useState(true)
+  const [recordsError, setRecordsError] = useState('')
+  const [recordsRefreshTick, setRecordsRefreshTick] = useState(0)
+  const [recordModalOpen, setRecordModalOpen] = useState(false)
+  const [editingRecord, setEditingRecord] = useState(null)
+  const [downloadingPdfId, setDownloadingPdfId] = useState(null)
+  const [loadingWaId, setLoadingWaId] = useState(null)
+  const [deletingRecordId, setDeletingRecordId] = useState(null)
 
   useEffect(() => {
     let isMounted = true
@@ -99,6 +122,42 @@ export function PatientDetailPage() {
       isMounted = false
     }
   }, [id])
+
+  useEffect(() => {
+    let isMounted = true
+
+    getPatientClinicalRecords(id)
+      .then((list) => {
+        if (isMounted) {
+          setRecords(Array.isArray(list) ? list : [])
+          setRecordsError('')
+        }
+      })
+      .catch((error) => {
+        if (isMounted) {
+          setRecordsError(
+            extractApiError(
+              error,
+              'No se pudieron cargar las evoluciones clínicas.',
+            ),
+          )
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setRecordsLoading(false)
+        }
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [id, recordsRefreshTick])
+
+  const triggerRecordsReload = () => {
+    setRecordsLoading(true)
+    setRecordsRefreshTick((prev) => prev + 1)
+  }
 
   const handleAnamnesisChange = (event) => {
     const { name, value, type, checked } = event.target
@@ -136,6 +195,65 @@ export function PatientDetailPage() {
       )
     } finally {
       setSavingAnamnesis(false)
+    }
+  }
+
+  const handleDownloadPdf = async (record) => {
+    setDownloadingPdfId(record.id)
+    setRecordsError('')
+
+    try {
+      const filename = `indicaciones_${patient.document_id}_${record.id}.pdf`
+      await downloadIndicationsPdf(record.id, filename)
+    } catch (error) {
+      setRecordsError(
+        extractApiError(
+          error,
+          'No se pudo descargar el PDF de indicaciones.',
+        ),
+      )
+    } finally {
+      setDownloadingPdfId(null)
+    }
+  }
+
+  const handleOpenWhatsApp = async (record) => {
+    setLoadingWaId(record.id)
+    setRecordsError('')
+
+    try {
+      const data = await getWhatsAppLink(record.id)
+      window.open(data.whatsapp_url, '_blank', 'noopener,noreferrer')
+    } catch (error) {
+      setRecordsError(
+        extractApiError(
+          error,
+          'No se pudo generar el enlace de WhatsApp.',
+        ),
+      )
+    } finally {
+      setLoadingWaId(null)
+    }
+  }
+
+  const handleDeleteRecord = async (record) => {
+    const confirmed = window.confirm(
+      `¿Eliminar la evolución "${record.procedure_performed}"? Esta acción no se puede deshacer.`,
+    )
+    if (!confirmed) return
+
+    setDeletingRecordId(record.id)
+    setRecordsError('')
+
+    try {
+      await deleteClinicalRecord(record.id)
+      triggerRecordsReload()
+    } catch (error) {
+      setRecordsError(
+        extractApiError(error, 'No se pudo eliminar la evolución clínica.'),
+      )
+    } finally {
+      setDeletingRecordId(null)
     }
   }
 
@@ -295,7 +413,7 @@ export function PatientDetailPage() {
             className={`tab-btn ${activeTab === 'records' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('records')}
           >
-            Evoluciones e Indicaciones
+            Evoluciones e Indicaciones ({records.length})
           </button>
           <button
             type="button"
@@ -435,14 +553,172 @@ export function PatientDetailPage() {
           )}
 
           {activeTab === 'records' && (
-            <div className="empty-state">
-              <FileText size={32} aria-hidden="true" />
-              <h3>Evoluciones e Indicaciones</h3>
-              <p>
-                Disponible en la siguiente fase. Aquí registrarás los
-                procedimientos realizados por pieza dental (FDI), hojas de
-                diagnóstico en PDF y envíos por WhatsApp.
-              </p>
+            <div className="records-tab-content">
+              <div className="records-header">
+                <div>
+                  <h3>Historial de Evoluciones e Indicaciones</h3>
+                  <p className="page-subtitle">
+                    Registra cada atención, genera la hoja PDF para el paciente
+                    o envíala directo por WhatsApp.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    setEditingRecord(null)
+                    setRecordModalOpen(true)
+                  }}
+                >
+                  <Plus size={17} aria-hidden="true" />
+                  <span>Nueva Evolución</span>
+                </button>
+              </div>
+
+              {recordsError && (
+                <div className="alert alert-error" role="alert">
+                  <AlertCircle size={18} aria-hidden="true" />
+                  <span>{recordsError}</span>
+                </div>
+              )}
+
+              {recordsLoading ? (
+                <div className="empty-state" role="status" aria-live="polite">
+                  <div className="spinner" aria-hidden="true" />
+                  <p>Cargando evoluciones clínicas...</p>
+                </div>
+              ) : records.length === 0 ? (
+                <div className="empty-state">
+                  <FileText size={32} aria-hidden="true" />
+                  <h3>Sin evoluciones registradas</h3>
+                  <p>
+                    Registra la primera evolución clínica para documentar el
+                    procedimiento, su diagnóstico e indicaciones descargables en
+                    PDF.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      setEditingRecord(null)
+                      setRecordModalOpen(true)
+                    }}
+                  >
+                    <Plus size={16} aria-hidden="true" />
+                    <span>Registrar primera evolución</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="timeline-list">
+                  {records.map((record) => (
+                    <article key={record.id} className="timeline-card">
+                      <div className="timeline-card-header">
+                        <div>
+                          <div className="timeline-title-row">
+                            <h4>{record.procedure_performed}</h4>
+                            {record.tooth_number && (
+                              <span className="module-badge module-badge-active">
+                                Pieza {record.tooth_number}
+                              </span>
+                            )}
+                          </div>
+                          <span className="timeline-meta">
+                            {formatDateTime(record.visit_date)}
+                            {record.doctor_name
+                              ? ` · Dr(a). ${record.doctor_name}`
+                              : ''}
+                          </span>
+                        </div>
+                      </div>
+
+                      {record.technical_notes && (
+                        <div className="internal-note-box">
+                          <div className="internal-note-label">
+                            <Lock size={13} aria-hidden="true" />
+                            <span>Nota técnica interna (privada)</span>
+                          </div>
+                          <p>{record.technical_notes}</p>
+                        </div>
+                      )}
+
+                      {(record.patient_diagnosis || record.care_instructions) && (
+                        <div className="patient-summary-box">
+                          {record.patient_diagnosis && (
+                            <div className="patient-summary-section">
+                              <strong>Diagnóstico / Qué presenta</strong>
+                              <p>{record.patient_diagnosis}</p>
+                            </div>
+                          )}
+
+                          {record.care_instructions && (
+                            <div className="patient-summary-section">
+                              <strong>Indicaciones y cuidados</strong>
+                              <p>{record.care_instructions}</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="timeline-actions">
+                        <button
+                          type="button"
+                          className="btn-icon-sm btn-accent-soft"
+                          onClick={() => handleDownloadPdf(record)}
+                          disabled={downloadingPdfId === record.id}
+                        >
+                          <FileDown size={14} aria-hidden="true" />
+                          <span>
+                            {downloadingPdfId === record.id
+                              ? 'Generando PDF...'
+                              : 'PDF'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="wa-btn wa-btn-action"
+                          onClick={() => handleOpenWhatsApp(record)}
+                          disabled={loadingWaId === record.id}
+                        >
+                          <MessageCircle size={14} aria-hidden="true" />
+                          <span>
+                            {loadingWaId === record.id
+                              ? 'Abriendo...'
+                              : 'WhatsApp'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="btn-icon-sm"
+                          onClick={() => {
+                            setEditingRecord(record)
+                            setRecordModalOpen(true)
+                          }}
+                        >
+                          <Edit3 size={14} aria-hidden="true" />
+                          <span>Editar</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="btn-icon-sm btn-icon-danger"
+                          onClick={() => handleDeleteRecord(record)}
+                          disabled={deletingRecordId === record.id}
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                          <span>
+                            {deletingRecordId === record.id
+                              ? 'Eliminando...'
+                              : 'Eliminar'}
+                          </span>
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -469,6 +745,17 @@ export function PatientDetailPage() {
             setPatient(updatedPatient)
           }}
           patient={patient}
+        />
+      )}
+
+      {recordModalOpen && (
+        <ClinicalRecordFormModal
+          key={editingRecord ? `rec-${editingRecord.id}` : 'rec-new'}
+          isOpen={recordModalOpen}
+          onClose={() => setRecordModalOpen(false)}
+          onSaved={triggerRecordsReload}
+          patientId={patient.id}
+          record={editingRecord}
         />
       )}
     </>

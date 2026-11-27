@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AlertCircle, ChevronDown, ChevronUp, X } from 'lucide-react'
+import { CustomSelect } from './CustomSelect'
 import { createPatient, updatePatient } from '../services/patientService'
 import { extractApiError } from '../utils/errorMessages'
 
@@ -95,16 +96,6 @@ export function PatientFormModal({ isOpen, onClose, onSaved, patient = null }) {
 
   const handleFieldChange = (event) => {
     const { name, value } = event.target
-
-    if (name === 'docType') {
-      setFormValues((prev) => ({
-        ...prev,
-        docType: value,
-        // Al cambiar de P a V/E elimina letras residuales automáticamente
-        docNumber: sanitizeDocNumber(prev.docNumber, value),
-      }))
-      return
-    }
 
     if (name === 'docNumber') {
       setFormValues((prev) => ({
@@ -242,19 +233,26 @@ export function PatientFormModal({ isOpen, onClose, onSaved, patient = null }) {
             <div className="form-group">
               <label htmlFor="patient-doc-number">Cédula / Documento *</label>
               <div className="doc-input-group">
-                <select
+                <CustomSelect
                   id="patient-doc-type"
-                  name="docType"
-                  className="doc-type-select"
+                  variant="embedded"
                   value={formValues.docType}
-                  onChange={handleFieldChange}
+                  onChange={(nextType) =>
+                    setFormValues((prev) => ({
+                      ...prev,
+                      docType: nextType,
+                      // Al cambiar de P a V/E elimina letras residuales automáticamente
+                      docNumber: sanitizeDocNumber(prev.docNumber, nextType),
+                    }))
+                  }
                   disabled={isSubmitting}
-                  aria-label="Tipo de documento"
-                >
-                  <option value="V">V</option>
-                  <option value="E">E</option>
-                  <option value="P">P</option>
-                </select>
+                  ariaLabel="Tipo de documento"
+                  options={[
+                    { value: 'V', label: 'V' },
+                    { value: 'E', label: 'E' },
+                    { value: 'P', label: 'P' },
+                  ]}
+                />
                 <input
                   id="patient-doc-number"
                   name="docNumber"

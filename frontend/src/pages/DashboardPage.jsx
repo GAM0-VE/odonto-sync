@@ -13,10 +13,21 @@ const MODULES = [
     id: 'patients',
     title: 'Pacientes y Anamnesis',
     description:
-      'Registra fichas clínicas, antecedentes médicos relevantes, alertas clínicas y contacto directo por WhatsApp.',
+      'Registra fichas clínicas, antecedentes médicos relevantes, alertas clínicas y evoluciones con PDF/WhatsApp.',
     to: '/patients',
+    ctaLabel: 'Ir al módulo de Pacientes',
     active: true,
     icon: Users,
+  },
+  {
+    id: 'templates',
+    title: 'Plantillas de Indicaciones',
+    description:
+      'Reutiliza indicaciones post-tratamiento, personaliza categorías y agiliza la entrega de cuidados.',
+    to: '/templates',
+    ctaLabel: 'Ir a Plantillas',
+    active: true,
+    icon: FileText,
   },
   {
     id: 'appointments',
@@ -25,14 +36,6 @@ const MODULES = [
       'Organiza turnos diarios, sincroniza eventos con Google Calendar y automatiza recordatorios por correo.',
     active: false,
     icon: Calendar,
-  },
-  {
-    id: 'templates',
-    title: 'Plantillas de Indicaciones',
-    description:
-      'Reutiliza indicaciones post-tratamiento, genera hojas de diagnóstico en PDF y compártelas al instante.',
-    active: false,
-    icon: FileText,
   },
 ]
 
@@ -50,8 +53,9 @@ export function DashboardPage() {
           <h1>Bienvenido/a, {user?.full_name}</h1>
           <p>
             Tu entorno de trabajo está autenticado con JWT y conectado al
-            backend en FastAPI + MySQL. Ya puedes gestionar el directorio de
-            pacientes y su anamnesis médica.
+            backend en FastAPI + MySQL. Ya puedes gestionar pacientes,
+            evoluciones clínicas con PDF/WhatsApp y tus plantillas de
+            indicaciones.
           </p>
         </div>
 
@@ -95,7 +99,7 @@ export function DashboardPage() {
                     to={module.to}
                     className="module-link-btn module-link-active"
                   >
-                    <span>Ir al módulo de Pacientes</span>
+                    <span>{module.ctaLabel}</span>
                     <ArrowRight size={16} aria-hidden="true" />
                   </Link>
                 ) : (
