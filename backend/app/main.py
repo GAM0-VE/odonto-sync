@@ -4,6 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
+from app.routers.appointments import router as appointments_router
 from app.routers.auth import router as auth_router
 from app.routers.clinical_records import router as clinical_records_router
 from app.routers.patients import router as patients_router
@@ -26,6 +27,7 @@ app.include_router(auth_router)
 app.include_router(patients_router)
 app.include_router(templates_router)
 app.include_router(clinical_records_router)
+app.include_router(appointments_router)
 
 
 @app.get("/health", tags=["Sistema"])
