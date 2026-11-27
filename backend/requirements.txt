@@ -11,3 +11,5 @@ pwdlib[argon2]
 python-multipart
 email-validator
 fpdf2
+apscheduler
+tzdata

@@ -37,3 +37,8 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    google_token: Mapped[Optional["GoogleCalendarToken"]] = relationship(
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )

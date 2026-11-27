@@ -1,22 +1,39 @@
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.db.database import get_db
 from app.routers.appointments import router as appointments_router
 from app.routers.auth import router as auth_router
 from app.routers.clinical_records import router as clinical_records_router
+from app.routers.integrations import router as integrations_router
 from app.routers.patients import router as patients_router
 from app.routers.templates import router as templates_router
+from app.services.reminder_scheduler import start_scheduler, stop_scheduler
 
-# Instancia inicial de la aplicación OdontoSync
-app = FastAPI(title="OdontoSync API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Gestiona el arranque y apagado seguro del motor de recordatorios APScheduler."""
+    start_scheduler()
+    try:
+        yield
+    finally:
+        stop_scheduler()
+
+
+# Instancia principal de la aplicación OdontoSync
+app = FastAPI(title="OdontoSync API", lifespan=lifespan)
 
 # Configuración de CORS para permitir peticiones desde el frontend en Vite
+allowed_origins = list({settings.FRONTEND_URL.rstrip("/"), "http://localhost:5173"})
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -28,6 +45,7 @@ app.include_router(patients_router)
 app.include_router(templates_router)
 app.include_router(clinical_records_router)
 app.include_router(appointments_router)
+app.include_router(integrations_router)
 
 
 @app.get("/health", tags=["Sistema"])

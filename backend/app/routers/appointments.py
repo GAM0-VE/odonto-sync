@@ -1,9 +1,11 @@
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user
+from app.core.config import settings
 from app.db.database import get_db
 from app.models.appointment import Appointment, AppointmentStatus
 from app.models.clinical_record import ClinicalRecord
@@ -23,6 +25,14 @@ from app.services.appointment_service import (
     check_appointment_overlap,
     serialize_appointment,
     validate_appointment_time_range,
+)
+from app.services.calendar_ics_service import (
+    build_google_calendar_url,
+    generate_appointment_ics,
+)
+from app.services.email_service import (
+    is_smtp_configured,
+    send_appointment_reminder_email,
 )
 
 router = APIRouter(
@@ -289,3 +299,98 @@ def get_appointment_whatsapp_reminder(
         patient=appointment.patient,
         doctor=current_user,
     )
+
+
+@router.get("/{appointment_id}/google-calendar-link")
+def get_appointment_google_calendar_link(
+    appointment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Genera un enlace universal de Google Calendar para agregar la cita en un clic."""
+    appointment = _get_owned_appointment_or_404(db, appointment_id, current_user.id)
+    url = build_google_calendar_url(
+        appointment=appointment,
+        patient=appointment.patient,
+        doctor=current_user,
+    )
+    return {"google_calendar_url": url}
+
+
+@router.get(
+    "/{appointment_id}/ics",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {
+                "text/calendar": {
+                    "schema": {"type": "string", "format": "binary"}
+                }
+            }
+        }
+    },
+)
+def download_appointment_ics(
+    appointment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Descarga el archivo universal iCalendar (.ics) de una cita individual."""
+    appointment = _get_owned_appointment_or_404(db, appointment_id, current_user.id)
+    ics_content = generate_appointment_ics(
+        appointment=appointment,
+        patient=appointment.patient,
+        doctor=current_user,
+    )
+    filename = f"cita_{appointment_id}.ics"
+
+    return Response(
+        content=ics_content.encode("utf-8"),
+        media_type="text/calendar; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+        },
+    )
+
+
+@router.post("/{appointment_id}/send-reminder-email")
+def send_single_appointment_reminder_email(
+    appointment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Envía manualmente el correo de recordatorio con adjunto .ics al paciente."""
+    if not is_smtp_configured():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="El servicio SMTP no está configurado en el servidor.",
+        )
+
+    appointment = _get_owned_appointment_or_404(db, appointment_id, current_user.id)
+    patient = appointment.patient
+
+    if patient is None or not patient.email or not patient.email.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El paciente no tiene un correo electrónico registrado.",
+        )
+
+    sent = send_appointment_reminder_email(appointment, patient, current_user)
+    if not sent:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="No se pudo enviar el correo de recordatorio vía SMTP.",
+        )
+
+    now_local = datetime.now(ZoneInfo(settings.CLINIC_TIMEZONE)).replace(tzinfo=None)
+    appointment.reminder_sent = True
+    appointment.reminder_sent_at = now_local
+    db.commit()
+
+    updated = _get_owned_appointment_or_404(db, appointment.id, current_user.id)
+    return {
+        "detail": "Correo de recordatorio enviado correctamente",
+        "appointment_id": appointment_id,
+        "email": patient.email.strip(),
+        "appointment": serialize_appointment(updated),
+    }
