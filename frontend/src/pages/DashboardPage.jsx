@@ -101,10 +101,9 @@ export function DashboardPage() {
           </span>
           <h1>Bienvenido/a, {user?.full_name}</h1>
           <p>
-            Tu entorno de trabajo está autenticado con JWT y conectado al
-            backend en FastAPI + MySQL. Gestiona pacientes, evoluciones con
-            PDF/WhatsApp, plantillas rápidas, agenda clínica y recordatorios
-            automáticos.
+            Centraliza tu consultorio en un solo lugar: historias clínicas,
+            evoluciones con entrega por PDF o WhatsApp, plantillas rápidas,
+            agenda y recordatorios automáticos.
           </p>
         </div>
 
@@ -130,14 +129,14 @@ export function DashboardPage() {
               <BellRing size={20} />
             </div>
             <div>
-              <strong>Recordatorios automáticos y Feed .ics</strong>
+              <strong>Recordatorios automáticos y calendario</strong>
               <p className="page-subtitle">
                 {integrationStatus.scheduler_running &&
                 integrationStatus.smtp_configured
                   ? `Activos (${integrationStatus.reminder_hours_before} h antes · ${integrationStatus.smtp_user})`
                   : integrationStatus.scheduler_running
-                    ? 'Motor APScheduler activo · Falta configurar credenciales SMTP en .env'
-                    : 'Motor de recordatorios detenido'}
+                    ? 'Envíos automáticos activos · Falta configurar el correo del consultorio'
+                    : 'Recordatorios automáticos detenidos'}
               </p>
             </div>
           </div>
@@ -153,8 +152,8 @@ export function DashboardPage() {
             >
               {integrationStatus.scheduler_running &&
               integrationStatus.smtp_configured
-                ? 'SMTP + Scheduler Activos'
-                : 'Configuración / Feed .ics'}
+                ? 'Recordatorios activos'
+                : 'Pendiente de configurar'}
             </span>
             <Link to="/integrations" className="btn-outline">
               <span>Ir a Automatizaciones</span>

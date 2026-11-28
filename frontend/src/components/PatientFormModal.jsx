@@ -337,7 +337,7 @@ export function PatientFormModal({ isOpen, onClose, onSaved, patient = null }) {
                 disabled={isSubmitting}
               />
               <span className="field-hint">
-                Solo números con código de país para wa.me (ej. 584141234567).
+                Solo números con código de país para WhatsApp (ej. 584141234567).
               </span>
             </div>
 

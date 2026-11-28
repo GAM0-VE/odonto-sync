@@ -113,9 +113,8 @@ export function IntegrationsPage() {
         <div>
           <h1>Integraciones y Automatizaciones</h1>
           <p className="page-subtitle">
-            Supervisa los recordatorios automáticos por correo (SMTP +
-            APScheduler) y conecta tu agenda con calendarios externos mediante
-            el estándar universal `.ics`.
+            Configura los recordatorios automáticos para tus pacientes y
+            sincroniza tu agenda con Google Calendar, Apple Calendar o Outlook.
           </p>
         </div>
 
@@ -164,7 +163,7 @@ export function IntegrationsPage() {
                       Recordatorios Automáticos por Correo
                     </h2>
                     <p className="page-subtitle">
-                      Motor SMTP + APScheduler en segundo plano
+                      Envío automático previo a cada cita
                     </p>
                   </div>
                 </div>
@@ -174,7 +173,7 @@ export function IntegrationsPage() {
                 <div className="integration-status-row">
                   <span className="status-row-label">
                     <Clock size={15} aria-hidden="true" />
-                    Motor APScheduler
+                    Recordatorios automáticos
                   </span>
                   <span
                     className={`badge ${
@@ -190,7 +189,7 @@ export function IntegrationsPage() {
                 <div className="integration-status-row">
                   <span className="status-row-label">
                     <Mail size={15} aria-hidden="true" />
-                    Servidor SMTP
+                    Correo del consultorio
                   </span>
                   <span
                     className={`badge ${
@@ -201,7 +200,7 @@ export function IntegrationsPage() {
                   >
                     {statusData.smtp_configured
                       ? `Conectado (${statusData.smtp_user})`
-                      : 'No configurado'}
+                      : 'Pendiente de configurar'}
                   </span>
                 </div>
 
@@ -219,9 +218,9 @@ export function IntegrationsPage() {
               </div>
 
               <p className="integration-note">
-                Cada correo enviado incluye automáticamente la invitación{' '}
-                <code>.ics</code> adjunta para que el paciente agregue su cita a
-                Google Calendar, Apple Calendar u Outlook con un clic.
+                Cada correo enviado incluye automáticamente la invitación de
+                calendario adjunta para que el paciente agregue su cita a Google
+                Calendar, Apple Calendar u Outlook con un clic.
               </p>
 
               {runError && (
@@ -290,18 +289,19 @@ export function IntegrationsPage() {
                   </div>
                   <div>
                     <h2 id="ics-card-title">
-                      Suscripción de Calendario en Vivo (Feed .ics)
+                      Suscripción de calendario en vivo
                     </h2>
                     <p className="page-subtitle">
-                      Estándar universal RFC 5545 compatible con cualquier
-                      calendario
+                      Compatible con Google Calendar, Apple Calendar y Outlook
                     </p>
                   </div>
                 </div>
               </div>
 
               <div className="form-group">
-                <label htmlFor="ics-feed-url">URL privada de suscripción</label>
+                <label htmlFor="ics-feed-url">
+                  Enlace de suscripción de tu agenda
+                </label>
                 <div className="feed-url-group">
                   <input
                     id="ics-feed-url"
@@ -346,13 +346,11 @@ export function IntegrationsPage() {
                 <div className="info-banner" role="note">
                   <Info size={18} aria-hidden="true" />
                   <p>
-                    <strong>Entorno local detectado:</strong> Google Calendar en
-                    la nube requiere una URL pública (al desplegar el sistema)
-                    para suscribirse al feed en vivo. Sin embargo, en local ya
-                    funcionan al 100% el botón{' '}
-                    <em>&quot;Google Calendar&quot;</em>, la descarga{' '}
-                    <code>.ics</code> por cita y los correos con invitación{' '}
-                    <code>.ics</code>.
+                    <strong>Modo local:</strong> Actualmente estás en modo
+                    local. La suscripción automática desde URL estará disponible
+                    al publicar el sistema en internet; mientras tanto puedes
+                    añadir citas a Google Calendar con un clic y enviar
+                    invitaciones por correo.
                   </p>
                 </div>
               )}
@@ -376,8 +374,8 @@ export function IntegrationsPage() {
                   <ol className="guide-steps-list">
                     <li>
                       <strong>Google Calendar:</strong> En el menú lateral ve a{' '}
-                      <em>Otros calendarios → + → Desde URL</em> y pega tu
-                      enlace del feed.
+                      <em>Otros calendarios → + → Desde URL</em> y pega el
+                      enlace de tu agenda.
                     </li>
                     <li>
                       <strong>Apple Calendar (iPhone / Mac):</strong> Usa{' '}

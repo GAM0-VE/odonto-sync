@@ -17,7 +17,7 @@ export function extractApiError(error, fallbackMessage) {
   }
 
   if (!error?.response) {
-    return 'No se pudo conectar con el servidor. Verifica que el backend esté activo.'
+    return 'No se pudo conectar con el servidor. Intenta nuevamente en unos segundos.'
   }
 
   return fallbackMessage

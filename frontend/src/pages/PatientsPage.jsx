@@ -252,7 +252,7 @@ export function PatientsPage() {
                             title="Abrir chat en WhatsApp"
                           >
                             <MessageCircle size={13} aria-hidden="true" />
-                            <span>wa.me</span>
+                            <span>WhatsApp</span>
                           </a>
                         </div>
                       </td>
