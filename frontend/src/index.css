@@ -37,3 +37,29 @@ a {
 a:hover {
   text-decoration: underline;
 }
+
+/* Banner discreto de entorno de demostración (VITE_DEMO_MODE=true) */
+.demo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--warning-bg);
+  border-bottom: 1px solid var(--warning-border);
+  color: var(--warning);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.demo-banner svg {
+  flex-shrink: 0;
+}
+
+.demo-banner-auth {
+  width: 100%;
+  max-width: 580px;
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-md);
+}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../hooks/useTheme'
+import { DemoBanner } from './DemoBanner'
 import '../styles/layout.css'
 
 export function AppLayout({ children }) {
@@ -196,6 +197,7 @@ export function AppLayout({ children }) {
       </aside>
 
       <div className="app-content-wrapper">
+        <DemoBanner />
         <header className="mobile-topbar">
           <button
             type="button"

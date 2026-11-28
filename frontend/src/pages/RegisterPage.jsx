@@ -10,6 +10,7 @@ import {
   Stethoscope,
   User,
 } from 'lucide-react'
+import { DemoBanner } from '../components/DemoBanner'
 import { useAuth } from '../hooks/useAuth'
 import { extractApiError } from '../utils/errorMessages'
 import '../styles/auth.css'
@@ -95,6 +96,7 @@ export function RegisterPage() {
 
   return (
     <main className="auth-layout">
+      <DemoBanner variant="auth" />
       <section className="auth-card auth-card-wide" aria-labelledby="register-title">
         <header className="auth-header">
           <div className="brand-badge" aria-hidden="true">

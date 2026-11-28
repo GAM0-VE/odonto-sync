@@ -8,6 +8,7 @@ import {
   Mail,
   Stethoscope,
 } from 'lucide-react'
+import { DemoBanner } from '../components/DemoBanner'
 import { useAuth } from '../hooks/useAuth'
 import { extractApiError } from '../utils/errorMessages'
 import '../styles/auth.css'
@@ -57,6 +58,7 @@ export function LoginPage() {
 
   return (
     <main className="auth-layout">
+      <DemoBanner variant="auth" />
       <section className="auth-card" aria-labelledby="login-title">
         <header className="auth-header">
           <div className="brand-badge" aria-hidden="true">

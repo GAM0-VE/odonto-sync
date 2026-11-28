@@ -2,8 +2,10 @@
 .auth-layout {
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1rem;
   padding: 2rem 1rem;
   background:
     radial-gradient(circle at top right, var(--accent-ring), transparent 45%),

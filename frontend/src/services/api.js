@@ -3,9 +3,12 @@ import axios from 'axios'
 // Clave única en localStorage para persistir el JWT del odontólogo
 export const TOKEN_STORAGE_KEY = 'odontosync_token'
 
-// Instancia centralizada de Axios apuntando al backend FastAPI
+// En producción con Caddy se usa cadena vacía "" para peticiones relativas al mismo dominio;
+// en desarrollo local (sin definir VITE_API_URL) apunta al backend en el puerto 8000.
+const resolvedBaseUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  baseURL: resolvedBaseUrl,
 })
 
 // Interceptor de request: adjunta automáticamente el token Bearer si existe sesión activa

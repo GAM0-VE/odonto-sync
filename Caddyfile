@@ -1,0 +1,29 @@
+# Configuración de Caddy como servidor web estático + proxy inverso HTTPS automático
+{$DOMAIN} {
+	# Compresión de respuestas para carga rápida
+	encode zstd gzip
+
+	# Cabeceras básicas de seguridad HTTP
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# Proxy inverso hacia la API FastAPI
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+
+	# Proxy inverso hacia los endpoints de salud del backend (/health y /health/db)
+	handle /health* {
+		reverse_proxy backend:8000
+	}
+
+	# Sirve el build estático de React + Vite con fallback SPA a index.html
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

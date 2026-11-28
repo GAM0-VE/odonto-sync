@@ -29,8 +29,14 @@ async def lifespan(app: FastAPI):
 # Instancia principal de la aplicación OdontoSync
 app = FastAPI(title="OdontoSync API", lifespan=lifespan)
 
-# Configuración de CORS para permitir peticiones desde el frontend en Vite
-allowed_origins = list({settings.FRONTEND_URL.rstrip("/"), "http://localhost:5173"})
+# Configuración de CORS para permitir peticiones desde el frontend en desarrollo y producción
+allowed_origins = list(
+    {
+        settings.FRONTEND_URL.rstrip("/"),
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    }
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
@@ -51,7 +57,7 @@ app.include_router(integrations_router)
 @app.get("/health", tags=["Sistema"])
 def health_check():
     """Endpoint básico de verificación de estado del backend."""
-    return {"status": "ok", "service": "OdontoSync Backend"}
+    return {"status": "ok", "service": "OdontoSync"}
 
 
 @app.get("/health/db", tags=["Sistema"])
