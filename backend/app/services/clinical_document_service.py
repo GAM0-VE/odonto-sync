@@ -1,8 +1,11 @@
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 from fpdf import FPDF
 
+from app.core.config import settings
 from app.models.clinical_record import ClinicalRecord
 from app.models.patient import Patient
 from app.models.user import User
@@ -61,6 +64,17 @@ class _ClinicalIndicationsPDF(FPDF):
 
         self.set_font(self.font_family, "", 7.5)
         self.cell(0, 4, self.prepare_text("Generado con OdontoSync"), align="R")
+
+
+def _calculate_age(birth_date: date | None) -> int | None:
+    """Calcula la edad exacta en años usando la fecha actual de la zona horaria clínica."""
+    if birth_date is None:
+        return None
+    today = datetime.now(ZoneInfo(settings.CLINIC_TIMEZONE)).date()
+    age = today.year - birth_date.year - (
+        (today.month, today.day) < (birth_date.month, birth_date.day)
+    )
+    return age if age >= 0 else None
 
 
 def _draw_section_heading(pdf: _ClinicalIndicationsPDF, title: str) -> None:
@@ -131,9 +145,17 @@ def generate_indications_pdf(
     detail_rows = [
         ("Paciente:", patient_full_name),
         ("Cédula / Documento:", patient.document_id),
+    ]
+    if patient.birth_date:
+        birth_str = patient.birth_date.strftime("%d/%m/%Y")
+        age = _calculate_age(patient.birth_date)
+        birth_label = f"{birth_str} ({age} años)" if age is not None else birth_str
+        detail_rows.append(("Fecha de nacimiento:", birth_label))
+
+    detail_rows.extend([
         ("Fecha de consulta:", visit_date_str),
         ("Procedimiento realizado:", record.procedure_performed),
-    ]
+    ])
     if record.tooth_number:
         detail_rows.append(("Pieza dental (FDI):", record.tooth_number))
 

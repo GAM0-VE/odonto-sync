@@ -19,6 +19,7 @@ import {
   updatePatient,
 } from '../services/patientService'
 import { extractApiError } from '../utils/errorMessages'
+import { calculateAge } from '../utils/dateUtils'
 
 const PAGE_LIMIT = 20
 
@@ -228,18 +229,21 @@ export function PatientsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {patients.map((patient) => (
-                    <tr key={patient.id}>
-                      <td>
-                        <div className="patient-name-cell">
-                          <span className="patient-full-name">
-                            {patient.first_name} {patient.last_name}
-                          </span>
-                          <span className="patient-doc">
-                            {patient.document_id}
-                          </span>
-                        </div>
-                      </td>
+                  {patients.map((patient) => {
+                    const age = calculateAge(patient.birth_date)
+                    return (
+                      <tr key={patient.id}>
+                        <td>
+                          <div className="patient-name-cell">
+                            <span className="patient-full-name">
+                              {patient.first_name} {patient.last_name}
+                            </span>
+                            <span className="patient-doc">
+                              {patient.document_id}
+                              {age !== null ? ` · ${age} años` : ''}
+                            </span>
+                          </div>
+                        </td>
 
                       <td>
                         <div className="phone-wa-cell">
@@ -324,7 +328,8 @@ export function PatientsPage() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

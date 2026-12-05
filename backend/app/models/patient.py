@@ -1,19 +1,40 @@
 from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import TIMESTAMP, Boolean, Date, ForeignKey, String, Text, func
+from sqlalchemy import (
+    TIMESTAMP,
+    Boolean,
+    Date,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
 
 
 class Patient(Base):
-    """Modelo de pacientes registrados en la clínica."""
+    """Modelo de pacientes registrados por cada odontólogo."""
 
     __tablename__ = "patients"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "document_id",
+            name="uq_patients_user_document_id",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    document_id: Mapped[str] = mapped_column(String(30), unique=True, index=True, nullable=False)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    document_id: Mapped[str] = mapped_column(String(30), index=True, nullable=False)
     first_name: Mapped[str] = mapped_column(String(80), nullable=False)
     last_name: Mapped[str] = mapped_column(String(80), nullable=False)
     birth_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
@@ -39,7 +60,8 @@ class Patient(Base):
         nullable=False,
     )
 
-    # Relación 1 a 1 con anamnesis y 1 a N con citas y evoluciones clínicas
+    # Relación con el odontólogo propietario, 1 a 1 con anamnesis y 1 a N con citas/evoluciones
+    user: Mapped["User"] = relationship(back_populates="patients")
     anamnesis: Mapped[Optional["Anamnesis"]] = relationship(
         back_populates="patient",
         uselist=False,

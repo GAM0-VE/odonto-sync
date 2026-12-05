@@ -15,6 +15,7 @@ import {
   Play,
   RefreshCw,
 } from 'lucide-react'
+import { useAuth } from '../hooks/useAuth'
 import {
   getIntegrationStatus,
   runRemindersNow,
@@ -23,6 +24,7 @@ import { extractApiError } from '../utils/errorMessages'
 import '../styles/integrations.css'
 
 export function IntegrationsPage() {
+  const { user } = useAuth()
   const [statusData, setStatusData] = useState(null)
   const [refreshTick, setRefreshTick] = useState(0)
   const [loadedKey, setLoadedKey] = useState('')
@@ -187,10 +189,15 @@ export function IntegrationsPage() {
                 </div>
 
                 <div className="integration-status-row">
-                  <span className="status-row-label">
-                    <Mail size={15} aria-hidden="true" />
-                    Correo del consultorio
-                  </span>
+                  <div className="status-row-stack">
+                    <span className="status-row-label">
+                      <Mail size={15} aria-hidden="true" />
+                      Correo emisor del sistema
+                    </span>
+                    <span className="field-hint">
+                      Cuenta utilizada para enviar los recordatorios automáticos
+                    </span>
+                  </div>
                   <span
                     className={`badge ${
                       statusData.smtp_configured
@@ -201,6 +208,21 @@ export function IntegrationsPage() {
                     {statusData.smtp_configured
                       ? `Conectado (${statusData.smtp_user})`
                       : 'Pendiente de configurar'}
+                  </span>
+                </div>
+
+                <div className="integration-status-row">
+                  <div className="status-row-stack">
+                    <span className="status-row-label">
+                      <Mail size={15} aria-hidden="true" />
+                      Correo de tu cuenta
+                    </span>
+                    <span className="field-hint">
+                      Las respuestas de tus pacientes llegarán directamente aquí
+                    </span>
+                  </div>
+                  <span className="integration-meta-value">
+                    {user?.email || 'No disponible'}
                   </span>
                 </div>
 

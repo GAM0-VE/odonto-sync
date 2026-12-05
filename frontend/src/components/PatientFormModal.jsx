@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { AlertCircle, ChevronDown, ChevronUp, X } from 'lucide-react'
+import { CustomDatePicker } from './CustomDatePicker'
 import { CustomSelect } from './CustomSelect'
 import { createPatient, updatePatient } from '../services/patientService'
+import { calculateAge, getTodayLocalISO } from '../utils/dateUtils'
 import { extractApiError } from '../utils/errorMessages'
 
 const EMPTY_ANAMNESIS = {
@@ -93,6 +95,7 @@ export function PatientFormModal({ isOpen, onClose, onSaved, patient = null }) {
   }
 
   const isPassport = formValues.docType === 'P'
+  const liveAge = calculateAge(formValues.birth_date)
 
   const handleFieldChange = (event) => {
     const { name, value } = event.target
@@ -276,15 +279,21 @@ export function PatientFormModal({ isOpen, onClose, onSaved, patient = null }) {
 
             <div className="form-group">
               <label htmlFor="patient-birth">Fecha de nacimiento</label>
-              <input
+              <CustomDatePicker
                 id="patient-birth"
                 name="birth_date"
-                type="date"
-                className="field-input"
                 value={formValues.birth_date}
-                onChange={handleFieldChange}
+                onChange={(nextDate) =>
+                  setFormValues((prev) => ({ ...prev, birth_date: nextDate }))
+                }
+                maxDate={getTodayLocalISO()}
                 disabled={isSubmitting}
               />
+              {liveAge !== null && (
+                <span className="field-hint">
+                  Edad calculada: {liveAge} años
+                </span>
+              )}
             </div>
           </div>
 

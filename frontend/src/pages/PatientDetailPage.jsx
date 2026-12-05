@@ -52,23 +52,9 @@ import {
   parseLocalDateTime,
 } from '../utils/appointmentUtils'
 import { extractApiError } from '../utils/errorMessages'
+import { calculateAge } from '../utils/dateUtils'
 import '../styles/appointments.css'
 import '../styles/integrations.css'
-
-function calculateAge(birthDateStr) {
-  if (!birthDateStr) return null
-  const parts = birthDateStr.split('-').map(Number)
-  if (parts.length !== 3 || parts.some(Number.isNaN)) return null
-
-  const [year, month, day] = parts
-  const today = new Date()
-  let age = today.getFullYear() - year
-  const currentMonth = today.getMonth() + 1
-  if (currentMonth < month || (currentMonth === month && today.getDate() < day)) {
-    age -= 1
-  }
-  return age >= 0 ? age : null
-}
 
 function formatDateTime(isoString) {
   if (!isoString) return null
@@ -531,6 +517,9 @@ export function PatientDetailPage() {
             <h1 style={{ margin: 0, fontSize: '1.5rem' }}>
               {patient.first_name} {patient.last_name}
             </h1>
+            {age !== null && (
+              <span className="badge badge-neutral">{age} años</span>
+            )}
             <span
               className={`badge ${
                 patient.is_active ? 'badge-success' : 'badge-neutral'
@@ -830,31 +819,31 @@ export function PatientDetailPage() {
                         </div>
                       </div>
 
+                      {record.patient_diagnosis && (
+                        <div className="patient-summary-box">
+                          <div className="patient-summary-section">
+                            <strong>Diagnóstico</strong>
+                            <p>{record.patient_diagnosis}</p>
+                          </div>
+                        </div>
+                      )}
+
                       {record.technical_notes && (
                         <div className="internal-note-box">
                           <div className="internal-note-label">
                             <Lock size={13} aria-hidden="true" />
-                            <span>Nota técnica interna (privada)</span>
+                            <span>Nota técnica (uso interno · privada)</span>
                           </div>
                           <p>{record.technical_notes}</p>
                         </div>
                       )}
 
-                      {(record.patient_diagnosis || record.care_instructions) && (
+                      {record.care_instructions && (
                         <div className="patient-summary-box">
-                          {record.patient_diagnosis && (
-                            <div className="patient-summary-section">
-                              <strong>Diagnóstico / Qué presenta</strong>
-                              <p>{record.patient_diagnosis}</p>
-                            </div>
-                          )}
-
-                          {record.care_instructions && (
-                            <div className="patient-summary-section">
-                              <strong>Indicaciones y cuidados</strong>
-                              <p>{record.care_instructions}</p>
-                            </div>
-                          )}
+                          <div className="patient-summary-section">
+                            <strong>Indicaciones para el paciente</strong>
+                            <p>{record.care_instructions}</p>
+                          </div>
                         </div>
                       )}
 

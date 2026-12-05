@@ -77,8 +77,15 @@ def create_appointment(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Agenda una nueva cita validando paciente activo y ausencia de solapamientos."""
-    patient = db.get(Patient, payload.patient_id)
+    """Agenda una nueva cita validando pertenencia del paciente y disponibilidad."""
+    patient = (
+        db.query(Patient)
+        .filter(
+            Patient.id == payload.patient_id,
+            Patient.user_id == current_user.id,
+        )
+        .first()
+    )
     if patient is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -155,8 +162,15 @@ def list_patient_appointments(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Lista todas las citas de un paciente específico con el odontólogo actual."""
-    patient = db.get(Patient, patient_id)
+    """Lista todas las citas de un paciente propio del odontólogo actual."""
+    patient = (
+        db.query(Patient)
+        .filter(
+            Patient.id == patient_id,
+            Patient.user_id == current_user.id,
+        )
+        .first()
+    )
     if patient is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

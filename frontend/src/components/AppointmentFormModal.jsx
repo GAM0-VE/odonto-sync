@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, Clock, Search, User, X } from 'lucide-react'
+import { CustomDatePicker } from './CustomDatePicker'
 import { CustomSelect } from './CustomSelect'
 import {
   createAppointment,
@@ -300,14 +301,15 @@ export function AppointmentFormModal({
           <div className="form-row">
             <div className="form-group">
               <label htmlFor="appt-date">Fecha *</label>
-              <input
+              <CustomDatePicker
                 id="appt-date"
                 name="date"
-                type="date"
-                className="field-input"
                 value={formValues.date}
-                onChange={handleFieldChange}
+                onChange={(nextDate) =>
+                  setFormValues((prev) => ({ ...prev, date: nextDate }))
+                }
                 required
+                allowClear={false}
                 disabled={isSubmitting}
               />
             </div>

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.api.deps import get_current_user
 from app.db.database import get_db
 from app.models.patient import Anamnesis, Patient
+from app.models.user import User
 from app.schemas.patient import (
     AnamnesisResponse,
     AnamnesisUpsert,
@@ -15,20 +16,26 @@ from app.schemas.patient import (
     PatientUpdate,
 )
 
-# Todas las rutas del módulo de pacientes requieren sesión JWT válida
+# Todas las rutas del módulo de pacientes requieren sesión JWT válida y aíslan por odontólogo
 router = APIRouter(
     prefix="/api/v1/patients",
     tags=["Patients"],
-    dependencies=[Depends(get_current_user)],
 )
 
 
-def _get_patient_or_404(db: Session, patient_id: int) -> Patient:
-    """Obtiene un paciente con su anamnesis cargada o lanza 404 si no existe."""
+def _get_patient_or_404(
+    db: Session,
+    patient_id: int,
+    user_id: int,
+) -> Patient:
+    """Obtiene un paciente del odontólogo actual con su anamnesis o lanza 404."""
     patient = (
         db.query(Patient)
         .options(joinedload(Patient.anamnesis))
-        .filter(Patient.id == patient_id)
+        .filter(
+            Patient.id == patient_id,
+            Patient.user_id == user_id,
+        )
         .first()
     )
     if patient is None:
@@ -44,11 +51,18 @@ def _get_patient_or_404(db: Session, patient_id: int) -> Patient:
     response_model=PatientResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def create_patient(payload: PatientCreate, db: Session = Depends(get_db)):
-    """Crea un paciente nuevo y su registro 1 a 1 de anamnesis en la misma transacción."""
+def create_patient(
+    payload: PatientCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Crea un paciente perteneciente al odontólogo actual junto con su anamnesis inicial."""
     existing = (
         db.query(Patient)
-        .filter(Patient.document_id == payload.document_id)
+        .filter(
+            Patient.user_id == current_user.id,
+            Patient.document_id == payload.document_id,
+        )
         .first()
     )
     if existing is not None:
@@ -58,6 +72,7 @@ def create_patient(payload: PatientCreate, db: Session = Depends(get_db)):
         )
 
     patient = Patient(
+        user_id=current_user.id,
         document_id=payload.document_id,
         first_name=payload.first_name.strip(),
         last_name=payload.last_name.strip(),
@@ -80,7 +95,7 @@ def create_patient(payload: PatientCreate, db: Session = Depends(get_db)):
             detail="Ya existe un paciente registrado con ese documento de identidad",
         ) from exc
 
-    return _get_patient_or_404(db, patient.id)
+    return _get_patient_or_404(db, patient.id, current_user.id)
 
 
 @router.get("/", response_model=PatientListResponse)
@@ -90,9 +105,10 @@ def list_patients(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    """Lista pacientes con búsqueda parcial, filtro de activos y paginación."""
-    query = db.query(Patient)
+    """Lista únicamente los pacientes del odontólogo actual con búsqueda y paginación."""
+    query = db.query(Patient).filter(Patient.user_id == current_user.id)
 
     if not include_inactive:
         query = query.filter(Patient.is_active.is_(True))
@@ -123,9 +139,13 @@ def list_patients(
 
 
 @router.get("/{patient_id}", response_model=PatientResponse)
-def get_patient(patient_id: int, db: Session = Depends(get_db)):
-    """Obtiene el detalle completo de un paciente junto con su anamnesis."""
-    return _get_patient_or_404(db, patient_id)
+def get_patient(
+    patient_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Obtiene el detalle de un paciente verificando que pertenezca al odontólogo."""
+    return _get_patient_or_404(db, patient_id, current_user.id)
 
 
 @router.patch("/{patient_id}", response_model=PatientResponse)
@@ -133,9 +153,10 @@ def update_patient(
     patient_id: int,
     payload: PatientUpdate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    """Actualiza parcialmente los datos demográficos de un paciente."""
-    patient = _get_patient_or_404(db, patient_id)
+    """Actualiza parcialmente los datos demográficos de un paciente del odontólogo."""
+    patient = _get_patient_or_404(db, patient_id, current_user.id)
     update_data = payload.model_dump(exclude_unset=True)
 
     if (
@@ -146,6 +167,7 @@ def update_patient(
         duplicate = (
             db.query(Patient)
             .filter(
+                Patient.user_id == current_user.id,
                 Patient.document_id == update_data["document_id"],
                 Patient.id != patient_id,
             )
@@ -177,13 +199,17 @@ def update_patient(
             detail="Ya existe otro paciente registrado con ese documento de identidad",
         ) from exc
 
-    return _get_patient_or_404(db, patient.id)
+    return _get_patient_or_404(db, patient.id, current_user.id)
 
 
 @router.delete("/{patient_id}")
-def deactivate_patient(patient_id: int, db: Session = Depends(get_db)):
-    """Desactiva lógicamente a un paciente (soft delete) preservando su historial."""
-    patient = _get_patient_or_404(db, patient_id)
+def deactivate_patient(
+    patient_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Desactiva lógicamente a un paciente propio preservando su historial."""
+    patient = _get_patient_or_404(db, patient_id, current_user.id)
     patient.is_active = False
     db.commit()
     return {
@@ -197,9 +223,10 @@ def upsert_patient_anamnesis(
     patient_id: int,
     payload: AnamnesisUpsert,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    """Crea o actualiza la anamnesis médica 1 a 1 de un paciente existente."""
-    patient = _get_patient_or_404(db, patient_id)
+    """Crea o actualiza la anamnesis médica 1 a 1 de un paciente del odontólogo."""
+    patient = _get_patient_or_404(db, patient_id, current_user.id)
     anamnesis_data = payload.model_dump()
 
     if patient.anamnesis is not None:

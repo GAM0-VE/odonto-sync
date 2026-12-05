@@ -206,14 +206,10 @@ export function ClinicalRecordFormModal({
         )}
 
         <form className="auth-form" onSubmit={handleSubmit}>
-          {/* Bloque 1: Registro Clínico Interno */}
+          {/* Bloque 1: Datos de consulta */}
           <div className="record-form-block">
             <div className="record-block-header">
-              <h3>1. Registro Clínico (Interno)</h3>
-              <span className="private-pill">
-                <Lock size={12} aria-hidden="true" />
-                Uso clínico privado
-              </span>
+              <h3>Datos de la consulta</h3>
             </div>
 
             <div className="form-row">
@@ -263,43 +259,45 @@ export function ClinicalRecordFormModal({
                 disabled={isSubmitting}
               />
             </div>
+          </div>
+
+          {/* Bloque 2: Flujo clínico real (Diagnóstico -> Nota técnica -> Indicaciones) */}
+          <div className="record-form-block record-block-patient">
+            <div className="record-block-header">
+              <h3>Evaluación e indicaciones</h3>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="rec-diagnosis">
+                1. Diagnóstico / ¿Qué presenta?
+              </label>
+              <textarea
+                id="rec-diagnosis"
+                name="patient_diagnosis"
+                className="field-textarea"
+                placeholder="Explicación clara del hallazgo o diagnóstico (ej. Caries profunda en molar inferior derecho...)"
+                value={formValues.patient_diagnosis}
+                onChange={handleChange}
+                disabled={isSubmitting}
+              />
+            </div>
 
             <div className="form-group">
               <div className="label-with-badge">
                 <label htmlFor="rec-technical-notes">
-                  Notas técnicas internas
+                  2. Nota técnica (uso interno)
                 </label>
                 <span className="private-pill">
                   <Lock size={12} aria-hidden="true" />
-                  Privado: no aparece en el PDF ni en WhatsApp
+                  Privada: no aparece en el PDF ni en WhatsApp
                 </span>
               </div>
               <textarea
                 id="rec-technical-notes"
                 name="technical_notes"
                 className="field-textarea"
-                placeholder="Anestésico utilizado, técnica, materiales, evolución técnica..."
+                placeholder="Anestésico utilizado, técnica, materiales, observaciones clínicas internas..."
                 value={formValues.technical_notes}
-                onChange={handleChange}
-                disabled={isSubmitting}
-              />
-            </div>
-          </div>
-
-          {/* Bloque 2: Resumen e Indicaciones para el Paciente */}
-          <div className="record-form-block record-block-patient">
-            <div className="record-block-header">
-              <h3>2. Resumen e Indicaciones para el Paciente</h3>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="rec-diagnosis">Diagnóstico / ¿Qué presenta?</label>
-              <textarea
-                id="rec-diagnosis"
-                name="patient_diagnosis"
-                className="field-textarea"
-                placeholder="Explicación clara para el paciente (ej. Caries profunda en molar inferior derecho...)"
-                value={formValues.patient_diagnosis}
                 onChange={handleChange}
                 disabled={isSubmitting}
               />
@@ -362,7 +360,9 @@ export function ClinicalRecordFormModal({
             </div>
 
             <div className="form-group">
-              <label htmlFor="rec-instructions">Indicaciones y cuidados</label>
+              <label htmlFor="rec-instructions">
+                3. Indicaciones para el paciente
+              </label>
               <textarea
                 id="rec-instructions"
                 name="care_instructions"

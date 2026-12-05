@@ -31,6 +31,10 @@ class User(Base):
     )
 
     # Relaciones inversas
+    patients: Mapped[list["Patient"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
     appointments: Mapped[list["Appointment"]] = relationship(back_populates="user")
     clinical_records: Mapped[list["ClinicalRecord"]] = relationship(back_populates="user")
     instruction_templates: Mapped[list["InstructionTemplate"]] = relationship(

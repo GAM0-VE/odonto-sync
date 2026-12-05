@@ -42,18 +42,49 @@ def _to_record_response(record: ClinicalRecord) -> ClinicalRecordResponse:
     return response
 
 
+def _get_owned_patient_or_404(
+    db: Session,
+    patient_id: int,
+    user_id: int,
+) -> Patient:
+    """Valida que el paciente exista y pertenezca al odontólogo autenticado."""
+    patient = (
+        db.query(Patient)
+        .filter(
+            Patient.id == patient_id,
+            Patient.user_id == user_id,
+        )
+        .first()
+    )
+    if patient is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Paciente no encontrado",
+        )
+    return patient
+
+
 def _get_record_or_404(
     db: Session,
     record_id: int,
+    user_id: int,
     *,
     with_patient: bool = False,
 ) -> ClinicalRecord:
-    """Busca una evolución clínica por ID con sus relaciones cargadas o lanza 404."""
+    """Busca una evolución clínica validando pertenencia estricta al odontólogo actual."""
     query = db.query(ClinicalRecord).options(joinedload(ClinicalRecord.user))
     if with_patient:
         query = query.options(joinedload(ClinicalRecord.patient))
 
-    record = query.filter(ClinicalRecord.id == record_id).first()
+    record = (
+        query.join(Patient, ClinicalRecord.patient_id == Patient.id)
+        .filter(
+            ClinicalRecord.id == record_id,
+            ClinicalRecord.user_id == user_id,
+            Patient.user_id == user_id,
+        )
+        .first()
+    )
     if record is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -72,16 +103,18 @@ def create_clinical_record(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Registra una nueva evolución clínica validando paciente y cita opcional."""
-    patient = db.get(Patient, payload.patient_id)
-    if patient is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Paciente no encontrado",
-        )
+    """Registra una nueva evolución clínica validando pertenencia del paciente y cita."""
+    _get_owned_patient_or_404(db, payload.patient_id, current_user.id)
 
     if payload.appointment_id is not None:
-        appointment = db.get(Appointment, payload.appointment_id)
+        appointment = (
+            db.query(Appointment)
+            .filter(
+                Appointment.id == payload.appointment_id,
+                Appointment.user_id == current_user.id,
+            )
+            .first()
+        )
         if appointment is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -111,7 +144,7 @@ def create_clinical_record(
 
     db.add(record)
     db.commit()
-    created_record = _get_record_or_404(db, record.id)
+    created_record = _get_record_or_404(db, record.id, current_user.id)
     return _to_record_response(created_record)
 
 
@@ -121,19 +154,17 @@ def list_patient_clinical_records(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Lista todas las evoluciones clínicas de un paciente ordenadas de más reciente a más antigua."""
-    patient = db.get(Patient, patient_id)
-    if patient is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Paciente no encontrado",
-        )
+    """Lista las evoluciones de un paciente propio ordenadas de más reciente a más antigua."""
+    _get_owned_patient_or_404(db, patient_id, current_user.id)
 
     records = (
         db.query(ClinicalRecord)
         .options(joinedload(ClinicalRecord.user))
-        .filter(ClinicalRecord.patient_id == patient_id)
-        .order_by(ClinicalRecord.visit_date.desc(), ClinicalRecord.id.desc())
+        .filter(
+            ClinicalRecord.patient_id == patient_id,
+            ClinicalRecord.user_id == current_user.id,
+        )
+        .order_by(ClinicalRecord.created_at.desc(), ClinicalRecord.id.desc())
         .all()
     )
     return [_to_record_response(record) for record in records]
@@ -145,8 +176,8 @@ def get_clinical_record(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Obtiene el detalle de una evolución clínica por su ID."""
-    record = _get_record_or_404(db, record_id)
+    """Obtiene el detalle de una evolución clínica del odontólogo actual."""
+    record = _get_record_or_404(db, record_id, current_user.id)
     return _to_record_response(record)
 
 
@@ -157,14 +188,8 @@ def update_clinical_record(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Actualiza parcialmente una evolución clínica creada por el odontólogo actual."""
-    record = _get_record_or_404(db, record_id)
-    if record.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tienes permiso para modificar esta evolución clínica",
-        )
-
+    """Actualiza parcialmente una evolución clínica del odontólogo actual."""
+    record = _get_record_or_404(db, record_id, current_user.id)
     update_data = payload.model_dump(exclude_unset=True)
 
     if "visit_date" in update_data and update_data["visit_date"] is not None:
@@ -188,7 +213,7 @@ def update_clinical_record(
         setattr(record, field, value)
 
     db.commit()
-    updated_record = _get_record_or_404(db, record.id)
+    updated_record = _get_record_or_404(db, record.id, current_user.id)
     return _to_record_response(updated_record)
 
 
@@ -198,13 +223,8 @@ def delete_clinical_record(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Elimina una evolución clínica verificando que pertenezca al odontólogo actual."""
-    record = _get_record_or_404(db, record_id)
-    if record.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tienes permiso para eliminar esta evolución clínica",
-        )
+    """Elimina una evolución clínica verificando pertenencia al odontólogo actual."""
+    record = _get_record_or_404(db, record_id, current_user.id)
 
     db.delete(record)
     db.commit()
@@ -233,8 +253,8 @@ def get_clinical_record_pdf(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Genera y devuelve el PDF de diagnóstico e indicaciones para el paciente."""
-    record = _get_record_or_404(db, record_id, with_patient=True)
+    """Genera y devuelve el PDF de diagnóstico e indicaciones de un registro propio."""
+    record = _get_record_or_404(db, record_id, current_user.id, with_patient=True)
     pdf_bytes = generate_indications_pdf(record, record.patient, record.user)
     filename = f"indicaciones_{record.patient.document_id}_{record.id}.pdf"
     disposition = "attachment" if download else "inline"
@@ -254,6 +274,6 @@ def get_clinical_record_whatsapp_link(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Genera el mensaje de indicaciones y el enlace wa.me listo para compartir."""
-    record = _get_record_or_404(db, record_id, with_patient=True)
+    """Genera el mensaje de indicaciones y el enlace wa.me de un registro propio."""
+    record = _get_record_or_404(db, record_id, current_user.id, with_patient=True)
     return build_whatsapp_indications_link(record, record.patient, record.user)
