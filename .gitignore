@@ -6,6 +6,7 @@
 # Python / Backend
 backend/venv/
 backend/.venv/
+backend/uploads/
 backend/__pycache__/
 __pycache__/
 *.py[cod]

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
   BellRing,
+  Building2,
   Calendar,
   FileText,
   Home,
@@ -124,6 +125,19 @@ export function AppLayout({ children }) {
               <span className="nav-item-label">
                 <BellRing size={18} aria-hidden="true" />
                 <span>Automatizaciones</span>
+              </span>
+            </NavLink>
+
+            <NavLink
+              to="/clinic-profile"
+              className={({ isActive }) =>
+                `nav-item ${isActive ? 'active' : ''}`
+              }
+              onClick={closeSidebar}
+            >
+              <span className="nav-item-label">
+                <Building2 size={18} aria-hidden="true" />
+                <span>Mi Consultorio</span>
               </span>
             </NavLink>
           </nav>

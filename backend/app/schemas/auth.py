@@ -22,6 +22,13 @@ class UserResponse(BaseModel):
     email: EmailStr
     specialty: Optional[str] = None
     clinic_name: Optional[str] = None
+    clinic_phone: Optional[str] = None
+    clinic_email: Optional[EmailStr] = None
+    clinic_address: Optional[str] = None
+    clinic_logo_path: Optional[str] = None
+    license_label: Optional[str] = None
+    license_number: Optional[str] = None
+    currency_symbol: str = "$"
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

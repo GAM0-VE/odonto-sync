@@ -76,6 +76,10 @@ class Patient(Base):
         back_populates="patient",
         cascade="all, delete-orphan",
     )
+    clinical_documents: Mapped[list["ClinicalDocument"]] = relationship(
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
 
 
 class Anamnesis(Base):

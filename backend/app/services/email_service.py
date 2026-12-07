@@ -98,8 +98,13 @@ def send_appointment_reminder_email(
     msg["Subject"] = f"Recordatorio de cita odontológica - {date_str} {time_str}"
     msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_USER}>"
     msg["To"] = recipient
-    if doctor.email and doctor.email.strip():
-        msg["Reply-To"] = doctor.email.strip()
+    reply_to_email = (
+        doctor.clinic_email.strip()
+        if doctor.clinic_email and doctor.clinic_email.strip()
+        else (doctor.email.strip() if doctor.email and doctor.email.strip() else None)
+    )
+    if reply_to_email:
+        msg["Reply-To"] = reply_to_email
     msg.set_content(plain_body)
     msg.add_alternative(html_body, subtype="html")
 

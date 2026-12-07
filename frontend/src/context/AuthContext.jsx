@@ -78,6 +78,12 @@ export function AuthProvider({ children }) {
     clearSession()
   }, [clearSession])
 
+  // Sincroniza al instante cambios de identidad del consultorio en toda la sesión
+  const updateUser = useCallback((updatedProfile) => {
+    if (!updatedProfile) return
+    setUser((prev) => (prev ? { ...prev, ...updatedProfile } : updatedProfile))
+  }, [])
+
   const value = {
     user,
     token,
@@ -86,6 +92,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
+    updateUser,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

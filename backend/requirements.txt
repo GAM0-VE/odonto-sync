@@ -13,3 +13,4 @@ email-validator
 fpdf2
 apscheduler
 tzdata
+Pillow

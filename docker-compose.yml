@@ -34,6 +34,7 @@ services:
     volumes:
       # Montaje en vivo del código fuente para hot-reload
       - ./backend:/app
+      - ./backend/uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy

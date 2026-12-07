@@ -215,14 +215,18 @@ export function IntegrationsPage() {
                   <div className="status-row-stack">
                     <span className="status-row-label">
                       <Mail size={15} aria-hidden="true" />
-                      Correo de tu cuenta
+                      {user?.clinic_email
+                        ? 'Correo del consultorio (respuestas)'
+                        : 'Correo de tu cuenta (respuestas)'}
                     </span>
                     <span className="field-hint">
-                      Las respuestas de tus pacientes llegarán directamente aquí
+                      {user?.clinic_email
+                        ? 'Las respuestas de tus pacientes llegarán al correo configurado en Mi Consultorio'
+                        : 'Las respuestas llegarán al correo de tu cuenta (puedes personalizarlo en Mi Consultorio)'}
                     </span>
                   </div>
                   <span className="integration-meta-value">
-                    {user?.email || 'No disponible'}
+                    {user?.clinic_email || user?.email || 'No disponible'}
                   </span>
                 </div>
 

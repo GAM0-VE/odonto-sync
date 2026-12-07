@@ -18,6 +18,19 @@ class User(Base):
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     specialty: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     clinic_name: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    clinic_phone: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    clinic_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    clinic_address: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # Almacena únicamente el nombre de archivo seguro dentro del directorio de logos
+    clinic_logo_path: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    license_label: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
+    license_number: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    currency_symbol: Mapped[str] = mapped_column(
+        String(10),
+        default="$",
+        server_default="$",
+        nullable=False,
+    )
 
     # Tokens OAuth 2.0 para sincronización con Google Calendar API
     google_access_token: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -37,6 +50,10 @@ class User(Base):
     )
     appointments: Mapped[list["Appointment"]] = relationship(back_populates="user")
     clinical_records: Mapped[list["ClinicalRecord"]] = relationship(back_populates="user")
+    clinical_documents: Mapped[list["ClinicalDocument"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
     instruction_templates: Mapped[list["InstructionTemplate"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",

@@ -8,6 +8,7 @@ import {
   Calendar,
   CalendarPlus,
   CheckCircle2,
+  ClipboardCheck,
   Download,
   Edit3,
   FileCheck2,
@@ -23,11 +24,19 @@ import {
   Save,
   Trash2,
   User,
+  X,
 } from 'lucide-react'
 import { AppointmentFormModal } from '../components/AppointmentFormModal'
+import { ClinicalDocumentFormModal } from '../components/ClinicalDocumentFormModal'
 import { ClinicalRecordFormModal } from '../components/ClinicalRecordFormModal'
 import { CustomSelect } from '../components/CustomSelect'
 import { PatientFormModal } from '../components/PatientFormModal'
+import {
+  deletePatientDocument,
+  downloadDocumentPdf,
+  downloadPatientHistoryPdf,
+  listPatientDocuments,
+} from '../services/clinicalDocumentsService'
 import {
   deleteAppointment,
   downloadAppointmentIcs,
@@ -63,6 +72,20 @@ function formatDateTime(isoString) {
   return date.toLocaleString('es-ES', {
     dateStyle: 'medium',
     timeStyle: 'short',
+  })
+}
+
+function formatDocumentDate(isoString) {
+  if (!isoString) return ''
+  const normalized = /Z|[+-]\d{2}:?\d{2}$/.test(isoString)
+    ? isoString
+    : `${isoString}Z`
+  const date = new Date(normalized)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('es-ES', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
   })
 }
 
@@ -121,11 +144,32 @@ export function PatientDetailPage() {
   const [downloadingApptIcsId, setDownloadingApptIcsId] = useState(null)
   const [deletingApptId, setDeletingApptId] = useState(null)
 
+  // Estado de Documentos Clínicos (recetas y consentimientos)
+  const [documents, setDocuments] = useState([])
+  const [documentsRefreshTick, setDocumentsRefreshTick] = useState(0)
+  const [loadedDocumentsKey, setLoadedDocumentsKey] = useState('')
+  const [documentsError, setDocumentsError] = useState('')
+  const [documentsFeedback, setDocumentsFeedback] = useState('')
+  const [docModalOpen, setDocModalOpen] = useState(false)
+  const [docModalInitialType, setDocModalInitialType] = useState('prescription')
+  const [downloadingDocPdfId, setDownloadingDocPdfId] = useState(null)
+  const [deletingDocId, setDeletingDocId] = useState(null)
+
+  // Estado del modal de exportación de Historia Clínica PDF
+  const [historyModalOpen, setHistoryModalOpen] = useState(false)
+  const [historyIncludeTechnicalNotes, setHistoryIncludeTechnicalNotes] =
+    useState(false)
+  const [downloadingHistoryPdf, setDownloadingHistoryPdf] = useState(false)
+  const [historyPdfError, setHistoryPdfError] = useState('')
+
   const recordsQueryKey = `${id}|${recordsRefreshTick}`
   const recordsLoading = loadedRecordsKey !== recordsQueryKey
 
   const appointmentsQueryKey = `${id}|${appointmentsRefreshTick}`
   const appointmentsLoading = loadedAppointmentsKey !== appointmentsQueryKey
+
+  const documentsQueryKey = `${id}|${documentsRefreshTick}`
+  const documentsLoading = loadedDocumentsKey !== documentsQueryKey
 
   useEffect(() => {
     let isMounted = true
@@ -215,12 +259,129 @@ export function PatientDetailPage() {
     }
   }, [id, appointmentsQueryKey])
 
+  useEffect(() => {
+    let isMounted = true
+
+    listPatientDocuments(id)
+      .then((list) => {
+        if (isMounted) {
+          setDocuments(Array.isArray(list) ? list : [])
+          setDocumentsError('')
+        }
+      })
+      .catch((error) => {
+        if (isMounted) {
+          setDocumentsError(
+            extractApiError(
+              error,
+              'No se pudieron cargar las recetas y consentimientos.',
+            ),
+          )
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoadedDocumentsKey(documentsQueryKey)
+        }
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [id, documentsQueryKey])
+
   const triggerRecordsReload = () => {
     setRecordsRefreshTick((prev) => prev + 1)
   }
 
   const triggerAppointmentsReload = () => {
     setAppointmentsRefreshTick((prev) => prev + 1)
+  }
+
+  const triggerDocumentsReload = () => {
+    setDocumentsRefreshTick((prev) => prev + 1)
+  }
+
+  const handleOpenHistoryModal = () => {
+    setHistoryIncludeTechnicalNotes(false)
+    setHistoryPdfError('')
+    setHistoryModalOpen(true)
+  }
+
+  const handleDownloadHistoryPdf = async () => {
+    if (!patient) return
+    setDownloadingHistoryPdf(true)
+    setHistoryPdfError('')
+
+    try {
+      await downloadPatientHistoryPdf(
+        patient.id,
+        historyIncludeTechnicalNotes,
+        `historia_clinica_${patient.document_id}.pdf`,
+      )
+      setHistoryModalOpen(false)
+    } catch (error) {
+      setHistoryPdfError(
+        extractApiError(
+          error,
+          'No se pudo generar el PDF de la historia clínica.',
+        ),
+      )
+    } finally {
+      setDownloadingHistoryPdf(false)
+    }
+  }
+
+  const handleOpenDocModal = (docType) => {
+    setDocModalInitialType(docType)
+    setDocumentsError('')
+    setDocumentsFeedback('')
+    setDocModalOpen(true)
+  }
+
+  const handleDownloadDocumentPdf = async (doc) => {
+    if (!patient) return
+    setDownloadingDocPdfId(doc.id)
+    setDocumentsError('')
+
+    try {
+      const prefix = doc.doc_type === 'prescription' ? 'receta' : 'consentimiento'
+      await downloadDocumentPdf(
+        patient.id,
+        doc.id,
+        `${prefix}_${patient.document_id}_${doc.id}.pdf`,
+      )
+    } catch (error) {
+      setDocumentsError(
+        extractApiError(error, 'No se pudo descargar el PDF del documento.'),
+      )
+    } finally {
+      setDownloadingDocPdfId(null)
+    }
+  }
+
+  const handleDeleteDocument = async (doc) => {
+    if (!patient) return
+    const confirmed = window.confirm(
+      `¿Eliminar el documento "${doc.title}"? Esta acción no se puede deshacer.`,
+    )
+    if (!confirmed) return
+
+    setDeletingDocId(doc.id)
+    setDocumentsError('')
+    setDocumentsFeedback('')
+
+    try {
+      await deletePatientDocument(patient.id, doc.id)
+      setDocumentsFeedback('Documento eliminado correctamente.')
+      triggerDocumentsReload()
+    } catch (error) {
+      setDocumentsError(
+        extractApiError(error, 'No se pudo eliminar el documento clínico.'),
+      )
+    } finally {
+      setDeletingDocId(null)
+    }
   }
 
   const handleAnamnesisChange = (event) => {
@@ -585,6 +746,15 @@ export function PatientDetailPage() {
           <button
             type="button"
             className="btn-outline"
+            onClick={handleOpenHistoryModal}
+          >
+            <FileDown size={15} aria-hidden="true" />
+            <span>Historia Clínica PDF</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn-outline"
             onClick={() => setEditModalOpen(true)}
           >
             <Edit3 size={15} aria-hidden="true" />
@@ -612,6 +782,15 @@ export function PatientDetailPage() {
             onClick={() => setActiveTab('records')}
           >
             Evoluciones e Indicaciones ({records.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'documents'}
+            className={`tab-btn ${activeTab === 'documents' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('documents')}
+          >
+            Documentos ({documents.length})
           </button>
           <button
             type="button"
@@ -916,6 +1095,148 @@ export function PatientDetailPage() {
                       </div>
                     </article>
                   ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'documents' && (
+            <div className="records-tab-content">
+              <div className="records-header">
+                <div>
+                  <h3>Recetas y Consentimientos</h3>
+                  <p className="page-subtitle">
+                    Emite récipes médicos o consentimientos informados con el
+                    membrete de tu consultorio listos para imprimir en PDF.
+                  </p>
+                </div>
+
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => handleOpenDocModal('consent')}
+                  >
+                    <ClipboardCheck size={16} aria-hidden="true" />
+                    <span>Nuevo consentimiento</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => handleOpenDocModal('prescription')}
+                  >
+                    <Plus size={17} aria-hidden="true" />
+                    <span>Nueva receta</span>
+                  </button>
+                </div>
+              </div>
+
+              {documentsError && (
+                <div className="alert alert-error" role="alert">
+                  <AlertCircle size={18} aria-hidden="true" />
+                  <span>{documentsError}</span>
+                </div>
+              )}
+
+              {documentsFeedback && (
+                <div className="alert alert-success" role="status">
+                  <CheckCircle2 size={18} aria-hidden="true" />
+                  <span>{documentsFeedback}</span>
+                </div>
+              )}
+
+              {documentsLoading ? (
+                <div className="empty-state" role="status" aria-live="polite">
+                  <div className="spinner" aria-hidden="true" />
+                  <p>Cargando documentos clínicos...</p>
+                </div>
+              ) : documents.length === 0 ? (
+                <div className="empty-state">
+                  <FileText size={32} aria-hidden="true" />
+                  <h3>Sin documentos emitidos</h3>
+                  <p>
+                    Este paciente aún no tiene recetas ni consentimientos
+                    informados guardados.
+                  </p>
+                  <div className="row-actions">
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      onClick={() => handleOpenDocModal('consent')}
+                    >
+                      <ClipboardCheck size={16} aria-hidden="true" />
+                      <span>Nuevo consentimiento</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => handleOpenDocModal('prescription')}
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                      <span>Nueva receta</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="documents-list">
+                  {documents.map((doc) => {
+                    const isPrescription = doc.doc_type === 'prescription'
+                    return (
+                      <article key={doc.id} className="document-card">
+                        <div className="document-card-header">
+                          <div>
+                            <span
+                              className={`badge ${
+                                isPrescription ? 'badge-accent' : 'badge-warning'
+                              }`}
+                            >
+                              {isPrescription
+                                ? 'Receta / Récipe'
+                                : 'Consentimiento informado'}
+                            </span>
+                            <h4 className="document-card-title">{doc.title}</h4>
+                          </div>
+
+                          <span className="document-card-date">
+                            {formatDocumentDate(doc.created_at)}
+                          </span>
+                        </div>
+
+                        <p className="document-excerpt">{doc.content}</p>
+
+                        <div className="timeline-actions">
+                          <button
+                            type="button"
+                            className="btn-icon-sm btn-accent-soft"
+                            onClick={() => handleDownloadDocumentPdf(doc)}
+                            disabled={downloadingDocPdfId === doc.id}
+                          >
+                            <FileDown size={14} aria-hidden="true" />
+                            <span>
+                              {downloadingDocPdfId === doc.id
+                                ? 'Generando PDF...'
+                                : 'Descargar PDF'}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className="btn-icon-sm btn-icon-danger"
+                            onClick={() => handleDeleteDocument(doc)}
+                            disabled={deletingDocId === doc.id}
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                            <span>
+                              {deletingDocId === doc.id
+                                ? 'Eliminando...'
+                                : 'Eliminar'}
+                            </span>
+                          </button>
+                        </div>
+                      </article>
+                    )
+                  })}
                 </div>
               )}
             </div>
@@ -1262,6 +1583,137 @@ export function PatientDetailPage() {
           appointment={editingAppointment}
           lockedPatient={patient}
         />
+      )}
+
+      {docModalOpen && (
+        <ClinicalDocumentFormModal
+          key={`doc-new-${patient.id}-${docModalInitialType}`}
+          isOpen={docModalOpen}
+          onClose={() => setDocModalOpen(false)}
+          onSaved={() => {
+            setDocumentsFeedback('Documento clínico guardado correctamente.')
+            triggerDocumentsReload()
+          }}
+          patientId={patient.id}
+          patientName={`${patient.first_name} ${patient.last_name}`}
+          patientDocumentId={patient.document_id}
+          initialDocType={docModalInitialType}
+        />
+      )}
+
+      {historyModalOpen && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="history-pdf-modal-title"
+        >
+          <div className="modal-card">
+            <div className="modal-header">
+              <div>
+                <h2 id="history-pdf-modal-title">Exportar Historia Clínica PDF</h2>
+                <span className="field-hint">
+                  Paciente: {patient.first_name} {patient.last_name}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setHistoryModalOpen(false)}
+                aria-label="Cerrar ventana"
+                disabled={downloadingHistoryPdf}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {historyPdfError && (
+              <div className="alert alert-error" role="alert">
+                <AlertCircle size={18} aria-hidden="true" />
+                <span>{historyPdfError}</span>
+              </div>
+            )}
+
+            <div className="auth-form">
+              <div className="form-group">
+                <span className="doc-selector-label">
+                  Selecciona la versión que deseas descargar:
+                </span>
+
+                <div
+                  className="doc-type-grid is-stacked"
+                  role="radiogroup"
+                  aria-label="Versión de historia clínica"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={!historyIncludeTechnicalNotes}
+                    className={`doc-type-card ${
+                      !historyIncludeTechnicalNotes ? 'is-selected' : ''
+                    }`}
+                    onClick={() => setHistoryIncludeTechnicalNotes(false)}
+                    disabled={downloadingHistoryPdf}
+                  >
+                    <div className="doc-type-card-head">
+                      <FileText size={17} aria-hidden="true" />
+                      <strong>Versión para entregar al paciente</strong>
+                    </div>
+                    <span>
+                      Incluye datos personales, motivo de consulta, anamnesis,
+                      diagnóstico e indicaciones. Oculta las notas técnicas
+                      privadas.
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={historyIncludeTechnicalNotes}
+                    className={`doc-type-card ${
+                      historyIncludeTechnicalNotes ? 'is-selected' : ''
+                    }`}
+                    onClick={() => setHistoryIncludeTechnicalNotes(true)}
+                    disabled={downloadingHistoryPdf}
+                  >
+                    <div className="doc-type-card-head">
+                      <Lock size={17} aria-hidden="true" />
+                      <strong>Versión completa para archivo clínico</strong>
+                    </div>
+                    <span>
+                      Incluye todo el historial junto con tus notas técnicas
+                      privadas de uso interno.
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => setHistoryModalOpen(false)}
+                  disabled={downloadingHistoryPdf}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={handleDownloadHistoryPdf}
+                  disabled={downloadingHistoryPdf}
+                >
+                  <FileDown size={16} aria-hidden="true" />
+                  <span>
+                    {downloadingHistoryPdf
+                      ? 'Generando PDF...'
+                      : 'Descargar PDF'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </>
   )

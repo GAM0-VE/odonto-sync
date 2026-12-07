@@ -1,4 +1,5 @@
 import api from './api'
+import { triggerPdfDownload } from './clinicalDocumentsService'
 
 /**
  * Obtiene las evoluciones clínicas de un paciente ordenadas de más reciente a más antigua.
@@ -49,17 +50,5 @@ export async function downloadIndicationsPdf(id, filename) {
     responseType: 'blob',
   })
 
-  const blob = new Blob([response.data], { type: 'application/pdf' })
-  const objectUrl = URL.createObjectURL(blob)
-
-  const link = document.createElement('a')
-  link.href = objectUrl
-  link.download = filename || `indicaciones_${id}.pdf`
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-
-  setTimeout(() => {
-    URL.revokeObjectURL(objectUrl)
-  }, 1000)
+  triggerPdfDownload(response.data, filename || `indicaciones_${id}.pdf`)
 }

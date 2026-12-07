@@ -4,6 +4,7 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeProvider'
 import { AppointmentsPage } from './pages/AppointmentsPage'
+import { ClinicProfilePage } from './pages/ClinicProfilePage'
 import { DashboardPage } from './pages/DashboardPage'
 import { IntegrationsPage } from './pages/IntegrationsPage'
 import { LoginPage } from './pages/LoginPage'
@@ -82,6 +83,17 @@ export function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <IntegrationsPage />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/clinic-profile"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <ClinicProfilePage />
                   </AppLayout>
                 </ProtectedRoute>
               }

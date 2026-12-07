@@ -9,9 +9,11 @@ from app.core.config import settings
 from app.db.database import get_db
 from app.routers.appointments import router as appointments_router
 from app.routers.auth import router as auth_router
+from app.routers.clinical_documents import router as clinical_documents_router
 from app.routers.clinical_records import router as clinical_records_router
 from app.routers.integrations import router as integrations_router
 from app.routers.patients import router as patients_router
+from app.routers.profile import router as profile_router
 from app.routers.templates import router as templates_router
 from app.services.reminder_scheduler import start_scheduler, stop_scheduler
 
@@ -47,7 +49,9 @@ app.add_middleware(
 
 # Registro de routers de la API v1
 app.include_router(auth_router)
+app.include_router(profile_router)
 app.include_router(patients_router)
+app.include_router(clinical_documents_router)
 app.include_router(templates_router)
 app.include_router(clinical_records_router)
 app.include_router(appointments_router)
