@@ -1592,6 +1592,59 @@
   }
 }
 
+/* Botón discreto de instalación de app e instrucciones iOS */
+.install-app-btn {
+  width: 100%;
+  justify-content: center;
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.install-app-btn:hover {
+  filter: brightness(0.97);
+}
+
+.ios-install-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.ios-install-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ios-install-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.ios-step-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
 /* Responsividad Layout */
 @media (max-width: 960px) {
   .modules-grid {

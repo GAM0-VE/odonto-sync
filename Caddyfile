@@ -23,6 +23,8 @@
 	# Sirve el build estático de React + Vite con fallback SPA a index.html
 	handle {
 		root * /srv
+		@pwa_meta path /sw.js /manifest.webmanifest
+		header @pwa_meta Cache-Control "no-cache, no-store, must-revalidate"
 		try_files {path} /index.html
 		file_server
 	}
