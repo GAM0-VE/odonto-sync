@@ -7,6 +7,7 @@ from app.api.deps import get_current_user
 from app.db.database import get_db
 from app.models.clinical_document import ClinicalDocument
 from app.models.clinical_record import ClinicalRecord
+from app.models.odontogram import OdontogramTooth
 from app.models.patient import Patient
 from app.models.user import User
 from app.schemas.clinical_document import (
@@ -122,6 +123,15 @@ def get_patient_history_pdf(
         .order_by(ClinicalRecord.created_at.desc(), ClinicalRecord.id.desc())
         .all()
     )
+    odontogram_teeth = (
+        db.query(OdontogramTooth)
+        .filter(
+            OdontogramTooth.patient_id == patient_id,
+            OdontogramTooth.user_id == current_user.id,
+        )
+        .order_by(OdontogramTooth.tooth_number.asc())
+        .all()
+    )
 
     pdf_bytes = generate_patient_history_pdf(
         patient=patient,
@@ -129,6 +139,7 @@ def get_patient_history_pdf(
         records=records,
         doctor=current_user,
         include_technical_notes=include_technical_notes,
+        odontogram_teeth=odontogram_teeth,
     )
     filename = _sanitize_pdf_filename(f"historia_clinica_{patient.document_id}.pdf")
     return Response(

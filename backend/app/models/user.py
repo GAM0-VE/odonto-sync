@@ -54,6 +54,10 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    odontogram_teeth: Mapped[list["OdontogramTooth"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
     instruction_templates: Mapped[list["InstructionTemplate"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",

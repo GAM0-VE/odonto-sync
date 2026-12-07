@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.core.storage import resolve_safe_logo_path
 from app.models.clinical_document import ClinicalDocument
 from app.models.clinical_record import ClinicalRecord
+from app.models.odontogram import OdontogramTooth
 from app.models.patient import Anamnesis, Patient
 from app.models.user import User
 
@@ -451,12 +452,128 @@ def generate_indications_pdf(
     return bytes(pdf.output())
 
 
+_SURFACE_LABELS_ES: tuple[tuple[str, str], ...] = (
+    ("occlusal", "Oclusal"),
+    ("mesial", "Mesial"),
+    ("distal", "Distal"),
+    ("vestibular", "Vestibular"),
+    ("lingual", "Lingual"),
+)
+
+
+def _format_odontogram_findings(tooth: OdontogramTooth) -> str:
+    """Formatea los hallazgos y tratamientos de una pieza dental FDI en español clínico."""
+    if tooth.tooth_status == "missing":
+        return "Ausente"
+
+    parts: list[str] = []
+    if tooth.tooth_status == "extraction":
+        parts.append("Extracción indicada")
+    if tooth.has_endodontics:
+        parts.append("Endodoncia")
+    if tooth.has_crown:
+        parts.append("Corona")
+
+    surfaces = tooth.surfaces if isinstance(tooth.surfaces, dict) else {}
+    caries_surfaces = [
+        label for key, label in _SURFACE_LABELS_ES if surfaces.get(key) == "caries"
+    ]
+    restoration_surfaces = [
+        label for key, label in _SURFACE_LABELS_ES if surfaces.get(key) == "restoration"
+    ]
+
+    if caries_surfaces:
+        parts.append(f"Caries ({', '.join(caries_surfaces)})")
+    if restoration_surfaces:
+        parts.append(f"Restauración ({', '.join(restoration_surfaces)})")
+
+    if not parts:
+        return "Sano (con observación)"
+    return " · ".join(parts)
+
+
+def _draw_odontogram_table(
+    pdf: ClinicBasePDF,
+    odontogram_teeth: list[OdontogramTooth],
+) -> None:
+    """Dibuja la tabla ordenada del odontograma FDI en la Historia Clínica PDF."""
+    usable_w = pdf.w - pdf.l_margin - pdf.r_margin
+    col_tooth_w = 18.0
+    col_findings_w = 96.0
+    col_notes_w = usable_w - col_tooth_w - col_findings_w
+    line_h = 5.0
+
+    def draw_table_header() -> None:
+        hy = pdf.get_y()
+        pdf.set_fill_color(*SURFACE_LIGHT)
+        pdf.set_draw_color(*BORDER_LIGHT)
+        pdf.set_line_width(0.3)
+        pdf.rect(pdf.l_margin, hy, usable_w, 7.0, style="DF")
+
+        pdf.set_font(pdf.font_family, "B", 8.8)
+        pdf.set_text_color(*TEAL_PRIMARY)
+        pdf.set_xy(pdf.l_margin, hy + 1.0)
+        pdf.cell(col_tooth_w, 5.0, pdf.prepare_text("Pieza"), align="C")
+        pdf.set_xy(pdf.l_margin + col_tooth_w + 2.0, hy + 1.0)
+        pdf.cell(col_findings_w - 4.0, 5.0, pdf.prepare_text("Estado / Hallazgos"))
+        pdf.set_xy(pdf.l_margin + col_tooth_w + col_findings_w + 2.0, hy + 1.0)
+        pdf.cell(col_notes_w - 4.0, 5.0, pdf.prepare_text("Notas"))
+        pdf.set_y(hy + 7.0)
+
+    if pdf.get_y() + 18 > pdf.page_break_trigger:
+        pdf.add_page()
+    draw_table_header()
+
+    ordered_teeth = sorted(odontogram_teeth, key=lambda item: item.tooth_number)
+    for tooth in ordered_teeth:
+        findings_text = _format_odontogram_findings(tooth)
+        notes_text = tooth.notes.strip() if tooth.notes and tooth.notes.strip() else "—"
+
+        pdf.set_font(pdf.font_family, "", 8.8)
+        findings_lines = _estimate_lines(pdf, findings_text, col_findings_w - 4.0)
+        notes_lines = _estimate_lines(pdf, notes_text, col_notes_w - 4.0)
+        row_h = max(7.0, max(findings_lines, notes_lines) * line_h + 2.6)
+
+        if pdf.get_y() + row_h > pdf.page_break_trigger:
+            pdf.add_page()
+            draw_table_header()
+
+        ry = pdf.get_y()
+        pdf.set_draw_color(*BORDER_LIGHT)
+        pdf.set_line_width(0.25)
+        pdf.rect(pdf.l_margin, ry, col_tooth_w, row_h)
+        pdf.rect(pdf.l_margin + col_tooth_w, ry, col_findings_w, row_h)
+        pdf.rect(pdf.l_margin + col_tooth_w + col_findings_w, ry, col_notes_w, row_h)
+
+        # Pieza FDI
+        pdf.set_xy(pdf.l_margin, ry + 1.4)
+        pdf.set_font(pdf.font_family, "B", 9.0)
+        pdf.set_text_color(*SLATE_DARK)
+        pdf.cell(col_tooth_w, line_h, pdf.prepare_text(str(tooth.tooth_number)), align="C")
+
+        # Estado / Hallazgos
+        pdf.set_xy(pdf.l_margin + col_tooth_w + 2.0, ry + 1.4)
+        pdf.set_font(pdf.font_family, "", 8.8)
+        pdf.set_text_color(*SLATE_DARK)
+        pdf.multi_cell(col_findings_w - 4.0, line_h, pdf.prepare_text(findings_text))
+
+        # Notas
+        pdf.set_xy(pdf.l_margin + col_tooth_w + col_findings_w + 2.0, ry + 1.4)
+        pdf.set_text_color(*(SLATE_DARK if notes_text != "—" else SLATE_MUTED))
+        pdf.multi_cell(col_notes_w - 4.0, line_h, pdf.prepare_text(notes_text))
+
+        pdf.set_y(ry + row_h)
+
+    pdf.ln(6.0)
+
+
 def generate_patient_history_pdf(
     patient: Patient,
     anamnesis: Anamnesis | None,
     records: list[ClinicalRecord],
     doctor: User,
     include_technical_notes: bool = False,
+    odontogram_teeth: list[OdontogramTooth] | None = None,
 ) -> bytes:
     """Genera el PDF de historia clínica completa; technical_notes solo si se solicita explícitamente."""
     pdf = ClinicBasePDF(
@@ -544,7 +661,22 @@ def generate_patient_history_pdf(
             anamnesis_rows.append(("Observaciones médicas:", anamnesis.medical_notes.strip()))
         _draw_detail_box(pdf, anamnesis_rows)
 
-    # 4. Historial de evoluciones clínicas en orden descendente
+    # 4. Resumen del Odontograma (FDI)
+    _draw_section_heading(pdf, "Resumen del Odontograma (FDI)")
+    if not odontogram_teeth:
+        pdf.set_x(pdf.l_margin)
+        pdf.set_font(pdf.font_family, "", 9.5)
+        pdf.set_text_color(*SLATE_MUTED)
+        pdf.multi_cell(
+            0,
+            5.8,
+            pdf.prepare_text("Sin hallazgos registrados en el odontograma."),
+        )
+        pdf.ln(5.5)
+    else:
+        _draw_odontogram_table(pdf, odontogram_teeth)
+
+    # 5. Historial de evoluciones clínicas en orden descendente
     _draw_section_heading(pdf, "Historial de Evoluciones Clínicas")
     if not records:
         pdf.set_x(pdf.l_margin)

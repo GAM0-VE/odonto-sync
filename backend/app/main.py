@@ -12,6 +12,7 @@ from app.routers.auth import router as auth_router
 from app.routers.clinical_documents import router as clinical_documents_router
 from app.routers.clinical_records import router as clinical_records_router
 from app.routers.integrations import router as integrations_router
+from app.routers.odontogram import router as odontogram_router
 from app.routers.patients import router as patients_router
 from app.routers.profile import router as profile_router
 from app.routers.templates import router as templates_router
@@ -51,6 +52,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(patients_router)
+app.include_router(odontogram_router)
 app.include_router(clinical_documents_router)
 app.include_router(templates_router)
 app.include_router(clinical_records_router)

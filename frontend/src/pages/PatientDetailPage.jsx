@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   AlertCircle,
@@ -31,6 +31,7 @@ import { ClinicalDocumentFormModal } from '../components/ClinicalDocumentFormMod
 import { ClinicalRecordFormModal } from '../components/ClinicalRecordFormModal'
 import { CustomSelect } from '../components/CustomSelect'
 import { PatientFormModal } from '../components/PatientFormModal'
+import { OdontogramSection } from '../components/odontogram/OdontogramSection'
 import {
   deletePatientDocument,
   downloadDocumentPdf,
@@ -161,6 +162,11 @@ export function PatientDetailPage() {
     useState(false)
   const [downloadingHistoryPdf, setDownloadingHistoryPdf] = useState(false)
   const [historyPdfError, setHistoryPdfError] = useState('')
+  const [odontogramCount, setOdontogramCount] = useState(null)
+
+  const handleOdontogramSummaryChange = useCallback((summary) => {
+    setOdontogramCount(summary?.total_findings ?? 0)
+  }, [])
 
   const recordsQueryKey = `${id}|${recordsRefreshTick}`
   const recordsLoading = loadedRecordsKey !== recordsQueryKey
@@ -777,6 +783,17 @@ export function PatientDetailPage() {
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'odontogram'}
+            className={`tab-btn ${activeTab === 'odontogram' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('odontogram')}
+          >
+            {odontogramCount !== null
+              ? `Odontograma (${odontogramCount})`
+              : 'Odontograma'}
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'records'}
             className={`tab-btn ${activeTab === 'records' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('records')}
@@ -927,6 +944,13 @@ export function PatientDetailPage() {
                 </button>
               </div>
             </form>
+          )}
+
+          {activeTab === 'odontogram' && (
+            <OdontogramSection
+              patientId={patient.id}
+              onSummaryChange={handleOdontogramSummaryChange}
+            />
           )}
 
           {activeTab === 'records' && (

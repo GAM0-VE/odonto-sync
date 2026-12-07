@@ -80,6 +80,10 @@ class Patient(Base):
         back_populates="patient",
         cascade="all, delete-orphan",
     )
+    odontogram_teeth: Mapped[list["OdontogramTooth"]] = relationship(
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
 
 
 class Anamnesis(Base):

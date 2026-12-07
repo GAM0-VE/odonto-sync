@@ -1,0 +1,686 @@
+/* Estilos del Odontograma Adulto Interactivo FDI (compatible con modo claro/oscuro y 4 paletas) */
+.odontogram-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+/* Barra de resumen numérico superior */
+.odontogram-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.odontogram-summary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.odontogram-summary-chip strong {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.odontogram-summary-chip strong.is-caries {
+  color: #ef4444;
+}
+
+.odontogram-summary-chip strong.is-restoration {
+  color: #3b82f6;
+}
+
+/* Barra de herramienta rápida (pincel clínico) */
+.odontogram-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.odontogram-toolbar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.odontogram-toolbar-label svg {
+  color: var(--accent);
+}
+
+.odontogram-tools-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.odontogram-tool-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.odontogram-tool-pill:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.odontogram-tool-pill.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+
+.odontogram-tool-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Indicadores visuales de herramientas y leyenda */
+.odontogram-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.odontogram-dot.is-caries {
+  background: #ef4444;
+  border: 1px solid #dc2626;
+}
+
+.odontogram-dot.is-restoration {
+  background: #2563eb;
+  border: 1px solid #1d4ed8;
+}
+
+.odontogram-dot.is-healthy {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+}
+
+.odontogram-dot.is-crown {
+  background: transparent;
+  border: 2.5px solid #2563eb;
+}
+
+.odontogram-dot.is-endo {
+  width: 4px;
+  height: 12px;
+  border-radius: 2px;
+  background: #2563eb;
+}
+
+.odontogram-dot.is-extraction {
+  background: transparent;
+  position: relative;
+}
+
+.odontogram-dot.is-extraction::before,
+.odontogram-dot.is-extraction::after,
+.odontogram-dot.is-missing::before,
+.odontogram-dot.is-missing::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 2px;
+  border-radius: 2px;
+}
+
+.odontogram-dot.is-extraction::before,
+.odontogram-dot.is-extraction::after {
+  background: #ef4444;
+}
+
+.odontogram-dot.is-missing {
+  background: transparent;
+  position: relative;
+}
+
+.odontogram-dot.is-missing::before,
+.odontogram-dot.is-missing::after {
+  background: var(--text-muted);
+}
+
+.odontogram-dot.is-extraction::before,
+.odontogram-dot.is-missing::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.odontogram-dot.is-extraction::after,
+.odontogram-dot.is-missing::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+/* Cuadrícula de arcadas FDI */
+.odontogram-arch-scroll {
+  overflow-x: auto;
+  padding: 0.25rem 0.1rem 0.5rem;
+}
+
+.odontogram-chart {
+  min-width: 780px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.odontogram-side-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.odontogram-arch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.odontogram-quadrant {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.odontogram-midline {
+  width: 2px;
+  height: 100%;
+  min-height: 62px;
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.odontogram-arch-divider {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.28rem 0.2rem;
+  border-top: 1px dashed var(--border-strong);
+  border-bottom: 1px dashed var(--border-strong);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.odontogram-tooth-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.15rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    opacity 0.15s ease;
+}
+
+.odontogram-tooth-cell:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-color);
+}
+
+.odontogram-tooth-cell.is-saving {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.odontogram-cell-edit-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.odontogram-tooth-cell:hover .odontogram-cell-edit-btn,
+.odontogram-tooth-cell:focus-within .odontogram-cell-edit-btn {
+  opacity: 1;
+}
+
+.odontogram-cell-edit-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.odontogram-tooth-num-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.odontogram-tooth-num {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.odontogram-note-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.odontogram-svg-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* SVG vectorial de 5 caras */
+.tooth-svg {
+  display: block;
+  user-select: none;
+}
+
+.tooth-svg-sm {
+  width: 40px;
+  height: 40px;
+}
+
+.tooth-svg-lg {
+  width: 172px;
+  height: 172px;
+}
+
+.tooth-svg.is-clickable {
+  cursor: pointer;
+}
+
+.tooth-svg.is-clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.tooth-surfaces-faded {
+  opacity: 0.42;
+}
+
+.tooth-surface {
+  stroke: color-mix(in srgb, var(--text-muted) 68%, var(--border-strong));
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  transition:
+    fill 0.12s ease,
+    stroke 0.12s ease,
+    stroke-width 0.12s ease,
+    filter 0.12s ease;
+}
+
+.tooth-surface.is-healthy {
+  fill: var(--bg-surface);
+}
+
+:root[data-theme='dark'] .tooth-surface.is-healthy {
+  fill: color-mix(in srgb, var(--text-primary) 10%, var(--bg-subtle));
+}
+
+.tooth-surface.is-caries {
+  fill: #ef4444;
+  stroke: #dc2626;
+}
+
+.tooth-surface.is-restoration {
+  fill: #2563eb;
+  stroke: #1d4ed8;
+}
+
+.tooth-surface.is-interactive {
+  cursor: pointer;
+}
+
+.tooth-surface.is-healthy.is-interactive:hover {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2.8;
+}
+
+.tooth-surface.is-caries.is-interactive:hover,
+.tooth-surface.is-restoration.is-interactive:hover {
+  filter: brightness(1.12);
+  stroke: var(--text-primary);
+  stroke-width: 2.8;
+}
+
+.tooth-surface.is-interactive:focus-visible {
+  outline: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.tooth-overlay-crown {
+  fill: none;
+  stroke: #2563eb;
+  stroke-width: 5.5;
+}
+
+.tooth-overlay-endo-halo {
+  fill: var(--bg-surface);
+  stroke: var(--bg-surface);
+  stroke-width: 6.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.tooth-overlay-endo {
+  fill: #1d4ed8;
+}
+
+:root[data-theme='dark'] .tooth-overlay-endo {
+  fill: #38bdf8;
+}
+
+.tooth-overlay-extraction line {
+  stroke: #ef4444;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.tooth-overlay-missing line {
+  stroke: var(--text-muted);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+/* Leyenda */
+.odontogram-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Lista resumen de hallazgos */
+.odontogram-findings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.odontogram-findings-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.odontogram-empty-findings {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  background: var(--bg-subtle);
+  text-align: center;
+}
+
+.odontogram-empty-findings p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.odontogram-findings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.odontogram-finding-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.odontogram-finding-row:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.odontogram-finding-badge {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.odontogram-finding-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.odontogram-finding-body strong {
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.odontogram-finding-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: pre-line;
+}
+
+.odontogram-finding-edit {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+/* Modal ampliado de edición de pieza */
+.tooth-modal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.tooth-modal-diagram-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.tooth-modal-brush-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.tooth-orientation-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  text-align: center;
+}
+
+.tooth-orientation-middle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.tooth-orientation-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.tooth-orientation-label.is-side {
+  min-width: 52px;
+}
+
+.tooth-modal-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.tooth-status-segmented {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tooth-toggles-row {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.tooth-toggle-btn {
+  flex: 1;
+  min-width: 120px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.tooth-toggle-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.tooth-toggle-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+
+.tooth-toggle-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tooth-toggle-indicator {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.tooth-toggle-indicator.is-crown {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  border: 2.5px solid #2563eb;
+}
+
+.tooth-toggle-indicator.is-endo {
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: #2563eb;
+}
+
+.tooth-modal-footer {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 780px) {
+  .tooth-modal-layout {
+    grid-template-columns: 1fr;
+  }
+}
