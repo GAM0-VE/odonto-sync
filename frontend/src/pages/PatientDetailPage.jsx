@@ -557,6 +557,18 @@ export function PatientDetailPage() {
               </span>
             )}
           </div>
+
+          {patient.consultation_reason?.trim() && (
+            <div className="patient-consultation-reason">
+              <FileText size={15} aria-hidden="true" />
+              <div className="patient-consultation-text">
+                <span className="patient-consultation-label">
+                  Motivo de consulta:
+                </span>{' '}
+                <span>{patient.consultation_reason}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="hero-actions">

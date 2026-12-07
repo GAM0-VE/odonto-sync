@@ -62,6 +62,7 @@ function getInitialFormState(patient) {
       phone: '',
       email: '',
       address: '',
+      consultation_reason: '',
     }
   }
 
@@ -76,6 +77,7 @@ function getInitialFormState(patient) {
     phone: (patient.phone || '').replace(/\D/g, '').slice(0, 15),
     email: patient.email || '',
     address: patient.address || '',
+    consultation_reason: patient.consultation_reason || '',
   }
 }
 
@@ -157,6 +159,7 @@ export function PatientFormModal({ isOpen, onClose, onSaved, patient = null }) {
         phone: formValues.phone,
         email: formValues.email.trim() || null,
         address: formValues.address.trim() || null,
+        consultation_reason: formValues.consultation_reason.trim() || null,
       }
 
       let savedPatient
@@ -374,6 +377,22 @@ export function PatientFormModal({ isOpen, onClose, onSaved, patient = null }) {
               className="field-input"
               placeholder="Av. Principal, edificio, ciudad"
               value={formValues.address}
+              onChange={handleFieldChange}
+              disabled={isSubmitting}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="patient-consultation-reason">
+              Motivo de consulta
+            </label>
+            <textarea
+              id="patient-consultation-reason"
+              name="consultation_reason"
+              rows={2}
+              className="field-input field-textarea"
+              placeholder="Ej. Dolor al frío en molar inferior, revisión general, control de ortodoncia..."
+              value={formValues.consultation_reason}
               onChange={handleFieldChange}
               disabled={isSubmitting}
             />

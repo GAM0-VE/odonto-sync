@@ -80,6 +80,7 @@ def create_patient(
         phone=payload.phone,
         email=payload.email.strip().lower() if payload.email else None,
         address=payload.address.strip() if payload.address else None,
+        consultation_reason=payload.consultation_reason,
     )
 
     anamnesis_data = payload.anamnesis.model_dump() if payload.anamnesis else {}

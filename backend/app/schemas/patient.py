@@ -22,6 +22,16 @@ def _normalize_phone(value: str) -> str:
     return digits
 
 
+def _normalize_optional_text(value: str | None) -> str | None:
+    """Recorta espacios sobrantes y convierte cadenas vacías en None."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("El campo debe ser una cadena de texto.")
+    cleaned = value.strip()
+    return cleaned or None
+
+
 class AnamnesisBase(BaseModel):
     """Campos clínicos base del historial médico general (anamnesis)."""
 
@@ -72,7 +82,13 @@ class PatientCreate(BaseModel):
     phone: str
     email: EmailStr | None = None
     address: str | None = Field(default=None, max_length=255)
+    consultation_reason: str | None = None
     anamnesis: AnamnesisUpsert | None = None
+
+    @field_validator("consultation_reason", mode="before")
+    @classmethod
+    def validate_consultation_reason(cls, value: str | None) -> str | None:
+        return _normalize_optional_text(value)
 
     @field_validator("document_id", mode="before")
     @classmethod
@@ -99,7 +115,13 @@ class PatientUpdate(BaseModel):
     phone: str | None = None
     email: EmailStr | None = None
     address: str | None = Field(default=None, max_length=255)
+    consultation_reason: str | None = None
     is_active: bool | None = None
+
+    @field_validator("consultation_reason", mode="before")
+    @classmethod
+    def validate_consultation_reason(cls, value: str | None) -> str | None:
+        return _normalize_optional_text(value)
 
     @field_validator("document_id", mode="before")
     @classmethod
@@ -131,6 +153,7 @@ class PatientResponse(BaseModel):
     phone: str
     email: EmailStr | None = None
     address: str | None = None
+    consultation_reason: str | None = None
     is_active: bool
     created_at: datetime
     updated_at: datetime

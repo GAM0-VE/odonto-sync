@@ -42,6 +42,7 @@ class Patient(Base):
     phone: Mapped[str] = mapped_column(String(25), nullable=False)
     email: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     address: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    consultation_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         default=True,
